@@ -1,0 +1,359 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Cena } from '@/components/Cena';
+import { atraso } from '@/components/escalas';
+import { Anel, BarrasH, BarrasLeads, LinhaTpv, Sparkline } from '@/components/Graficos';
+import { Icone, type NomeIcone } from '@/components/Icone';
+import { Relogio, Saudacao } from '@/components/Relogio';
+import type { DadosOperacao } from '@/lib/dados';
+import { dataBR, diaMes, diasEntre, n, n1, n2, sinal } from '@/lib/formato';
+import { ATUALIZAR_DADOS_MS, METAS, TEMPO_POR_TELA_MS } from '@/lib/metas';
+
+const TELAS: { id: 'geral' | 'comercial' | 'cappta' | 'projetos'; rotulo: string; icone: NomeIcone }[] = [
+  { id: 'geral', rotulo: 'Visão geral', icone: 'home' },
+  { id: 'comercial', rotulo: 'Marketing', icone: 'megaphone' },
+  { id: 'cappta', rotulo: 'Cappta', icone: 'card' },
+  { id: 'projetos', rotulo: 'Projetos', icone: 'kanban' },
+];
+
+export const COR_STATUS: Record<string, string> = { 'No prazo': '#4ade9a', 'Em risco': '#ff6b81', Atrasado: '#ff6b81', 'Aguardando cliente': '#fbbf4a' };
+export const COR_ETAPA: Record<string, string> = { 'Em espera': '#fbbf4a', 'Em conversação': '#6aa6ff', Qualificados: '#4ade9a', 'Não qualificados': 'rgba(255,255,255,.35)', Recuperados: '#5ee0f2' };
+
+export function PainelTv({ dados }: { dados: DadosOperacao }) {
+  const router = useRouter();
+  const [tela, setTela] = useState(0);
+  const [pausado, setPausado] = useState(false);
+  const barra = useRef<HTMLDivElement>(null);
+  const raiz = useRef<HTMLDivElement>(null);
+  const inicio = useRef(Date.now());
+
+  // Abre na tela indicada no endereço (#comercial, #cappta, #projetos).
+  useEffect(() => {
+    const i = TELAS.findIndex((t) => `#${t.id}` === window.location.hash);
+    if (i > 0) setTela(i);
+  }, []);
+
+  // Rotação das telas e barra de progresso.
+  useEffect(() => {
+    inicio.current = Date.now();
+    const t = setInterval(() => {
+      const p = pausado ? 0 : Math.min(1, (Date.now() - inicio.current) / TEMPO_POR_TELA_MS);
+      if (barra.current) barra.current.style.transform = `scaleX(${p})`;
+      if (!pausado && p >= 1) setTela((x) => (x + 1) % TELAS.length);
+    }, 250);
+    return () => clearInterval(t);
+  }, [tela, pausado]);
+
+  // Em telas grandes (TV), reduz o conjunto para caber inteiro na tela, sem rolagem.
+  useLayoutEffect(() => {
+    const ajustar = () => {
+      const el = raiz.current;
+      if (!el) return;
+      el.style.zoom = '';
+      el.style.minHeight = '';
+      if (window.innerWidth < 1000) return; // celular e tablet podem rolar normalmente
+      const z = Math.min(1, window.innerHeight / el.scrollHeight);
+      if (z < 0.995) {
+        const zoom = Math.max(0.7, z);
+        el.style.zoom = String(zoom);
+        el.style.minHeight = `${100 / zoom}vh`;
+      }
+    };
+    ajustar();
+    window.addEventListener('resize', ajustar);
+    return () => window.removeEventListener('resize', ajustar);
+  }, [tela, dados]);
+
+  // Busca dados novos periodicamente (refaz a página no servidor sem recarregar a tela).
+  useEffect(() => {
+    const t = setInterval(() => router.refresh(), ATUALIZAR_DADOS_MS);
+    return () => clearInterval(t);
+  }, [router]);
+
+  const irPara = (i: number) => {
+    setTela(i);
+    history.replaceState(null, '', `#${TELAS[i].id}`);
+  };
+
+  const atual = TELAS[tela].id;
+
+  return (
+    <div className="gl" id="tv" ref={raiz}>
+      <Cena />
+      <header className="gl-top">
+        <div className="gl-brand">
+          <div className="gl-logo gl-glass">O</div>
+          <div>
+            <div className="gl-brand-t">ORLOG</div>
+            <div className="gl-brand-s">Centro de Operações</div>
+          </div>
+        </div>
+        <nav className="gl-nav gl-glass" role="tablist" aria-label="Telas">
+          {TELAS.map((t, i) => (
+            <button key={t.id} role="tab" aria-selected={i === tela} className={i === tela ? 'is-on' : ''} onClick={() => irPara(i)}>
+              <Icone nome={t.icone} />
+              <span>{t.rotulo}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="gl-right">
+          <span className="gl-live gl-glass"><i />AO VIVO</span>
+          <button className="gl-round" aria-pressed={pausado} aria-label={pausado ? 'Retomar a rotação das telas' : 'Pausar a rotação das telas'} onClick={() => setPausado((p) => !p)}>
+            <Icone nome={pausado ? 'play' : 'pause'} />
+          </button>
+          <div className="gl-avatar" aria-hidden="true">OR</div>
+        </div>
+      </header>
+      <div className="gl-progress"><div ref={barra} /></div>
+
+      <div className="gl-body">
+        <nav className="gl-dock gl-glass" aria-label="Telas">
+          {TELAS.map((t, i) => (
+            <button key={t.id} className={i === tela ? 'is-on' : ''} aria-label={t.rotulo} onClick={() => irPara(i)}>
+              <Icone nome={t.icone} />
+            </button>
+          ))}
+        </nav>
+        <main className="gl-main">
+          {atual === 'geral' && <TelaGeral key="geral" d={dados} />}
+          {atual === 'comercial' && <TelaComercial key="comercial" d={dados} />}
+          {atual === 'cappta' && <TelaCappta key="cappta" d={dados} />}
+          {atual === 'projetos' && <TelaProjetos key="projetos" d={dados} />}
+        </main>
+      </div>
+
+      <Alertas alertas={dados.alertas} />
+      <div className="gl-sample">Dados de exemplo · substitua as fontes em lib/fontes</div>
+    </div>
+  );
+}
+
+/* ---------------- Peças reutilizadas ---------------- */
+
+export function Kpi({ cor, icone, rotulo, children, extra }: { cor: string; icone: NomeIcone; rotulo: string; children: React.ReactNode; extra?: React.ReactNode }) {
+  return (
+    <div className="gl-card gl-glass">
+      <div className="gl-kpi-top">
+        <span className={`gl-badge gl-b-${cor}`}><Icone nome={icone} /></span>
+        <span className="gl-kpi-label">{rotulo}</span>
+        <span className="gl-arrow"><Icone nome="arrow" /></span>
+      </div>
+      {children}
+      {extra}
+    </div>
+  );
+}
+
+const tom = (ok: boolean, alerta = false) => (ok ? 'ok' : alerta ? 'warn' : 'bad');
+
+/* ---------------- Telas ---------------- */
+
+function TelaGeral({ d }: { d: DadosOperacao }) {
+  const m = d.marketing, k = d.kpiCappta, p = d.kpiProjetos;
+  const cplOk = m.cplQualificado <= METAS.cplQualificado;
+  const entregas = [...d.projetos].sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 3);
+  return (
+    <section className="gl-sec">
+      <div className="gl-hello">
+        <div>
+          <h1 className="gl-h1"><Saudacao nome="time Orlog" /></h1>
+          <p className="gl-lede">
+            O TPV está em <b className={k.pctMetaProporcional >= 100 ? 'gl-ok' : 'gl-warn'}>{n1(k.pctMetaProporcional)}</b>% da meta para hoje, o custo por lead qualificado está em R${' '}
+            <b className={cplOk ? 'gl-ok' : 'gl-bad'}>{n(m.cplQualificado)}</b> {cplOk ? '(dentro da meta)' : '(acima da meta)'} e <b className="gl-warn">{n(p.aguardandoCliente)}</b> projetos aguardam o cliente.
+          </p>
+        </div>
+        <Relogio />
+      </div>
+
+      <div className="gl-row">
+        <Kpi cor="blue" icone="users" rotulo="Leads qualificados no mês">
+          <div className="gl-kpi-row">
+            <div>
+              <div className="gl-kpi-val">{n(m.qualificados)}</div>
+              <div className="gl-pill"><b>{n1(m.taxaQualificacao)}</b>% dos leads</div>
+            </div>
+            <Sparkline valores={d.leadsPorDia.map((x) => x.qualificados)} cor="#6aa6ff" />
+          </div>
+        </Kpi>
+        <Kpi cor="amber" icone="target" rotulo="Custo por lead qualificado">
+          <div className="gl-kpi-val"><span className="gl-unit">R$</span>{n(m.cplQualificado)}</div>
+          <div className={`gl-pill ${tom(cplOk)}`}>meta até R$ <b>{n(METAS.cplQualificado)}</b></div>
+          <div className="gl-meter"><span className="gl-a-w" style={{ ...atraso(4), width: `${Math.min(100, m.pctOrcamento)}%` }} /></div>
+          <div className="gl-h1-sub">R$ {n(m.investimento)} investidos · {n(m.pctOrcamento)}% do orçamento</div>
+        </Kpi>
+        <Kpi cor="green" icone="dollar" rotulo="TPV do mês · Cappta">
+          <div className="gl-kpi-row">
+            <div>
+              <div className="gl-kpi-val"><span className="gl-unit">R$</span>{n2(k.tpvMi)}<span className="gl-unit">mi</span></div>
+              <div className={`gl-pill ${tom(k.pctMetaProporcional >= 100, k.pctMetaProporcional >= 90)}`}><b>{n1(k.pctMetaProporcional)}</b>% da meta do dia</div>
+            </div>
+            <Sparkline valores={d.tpvAcumulado.map((x) => x.valor)} cor="#4ade9a" />
+          </div>
+        </Kpi>
+        <Kpi cor="violet" icone="store" rotulo="Estabelecimentos ativos">
+          <div className="gl-kpi-val">{n(d.cappta.ecsAtivos)}</div>
+          <div className="gl-pill ok"><b>{sinal(k.varEcs)}</b> no mês</div>
+        </Kpi>
+      </div>
+
+      <div className="gl-grid-main gl-grid-fill">
+        <div className="gl-card gl-glass gl-card-col">
+          <div className="gl-ch">
+            <div><h3>Leads por dia</h3><p>Tráfego pago no mês corrente</p></div>
+            <span className="gl-pill ok">Hoje: <b>{n(d.crm.leadsHoje)}</b> leads</span>
+          </div>
+          <BarrasLeads dados={d.leadsPorDia} preencher />
+        </div>
+        <div className="gl-card gl-glass">
+          <div className="gl-ch"><div><h3>Próximas entregas</h3><p>Projetos por prazo</p></div></div>
+          <div className="gl-tl">
+            {entregas.map((e, i) => (
+              <div className="gl-tl-row" key={e.projeto} style={atraso(i)}>
+                <div className="gl-tl-date">{diaMes(e.prazo)}</div>
+                <div className="gl-tl-card" style={{ ['--c' as string]: COR_STATUS[e.status] }}>
+                  <b>{e.projeto}</b>
+                  <span>{e.proximaEntrega}</span>
+                  <div className="gl-chips">
+                    <span className="gl-chip" style={{ color: COR_STATUS[e.status] }}>{e.status}</span>
+                    <span className="gl-chip">Impacto {e.impacto}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="gl-grid-3">
+        <div className="gl-card gl-glass">
+          <div className="gl-ch"><div><h3>Funil do CRM</h3><p>Leads do tráfego pago por etapa</p></div></div>
+          <BarrasH itens={d.funil.map((f) => ({ rotulo: f.etapa, valor: f.quantidade, cor: COR_ETAPA[f.etapa] ?? '#6aa6ff' }))} />
+        </div>
+        <div className="gl-card gl-glass">
+          <div className="gl-ch"><div><h3>Atendimento e suporte</h3><p>Agora</p></div></div>
+          <div className="gl-minis">
+            <div className="gl-mini"><div className="l">Esperando + de 2h</div><div className="v gl-bad">{n(d.crm.esperaAcima2h)}</div></div>
+            <div className="gl-mini"><div className="l">1ª resposta (min)</div><div className="v">{n(d.crm.tempoRespostaMin)}</div></div>
+            <div className="gl-mini"><div className="l">Chamados abertos</div><div className="v">{n(d.cappta.chamadosAbertos)}</div></div>
+            <div className="gl-mini"><div className="l">Perto do SLA</div><div className="v gl-warn">{n(d.cappta.chamadosSlaRisco)}</div></div>
+          </div>
+        </div>
+        <div className="gl-card gl-glass">
+          <div className="gl-ch"><div><h3>Metas do mês</h3><p>Comparadas ao tempo decorrido</p></div></div>
+          <div className="gl-rings">
+            <Anel valor={m.pctOrcamento} marca={k.pctMesDecorrido} titulo="Orçamento de mídia usado" cores={['#ffd88a', '#f5a524']} indice={0} />
+            <Anel valor={k.pctMetaMes} marca={k.pctMesDecorrido} titulo="Meta de TPV atingida" cores={['#8fc0ff', '#3d6fe6']} decimais={1} indice={1} />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function TelaComercial({ d }: { d: DadosOperacao }) {
+  const m = d.marketing;
+  return (
+    <section className="gl-sec">
+      <div className="gl-hello"><div><h2 className="gl-h1">Marketing e Comercial</h2><div className="gl-h1-sub">Do anúncio ao lead qualificado no mês corrente</div></div></div>
+      <div className="gl-row">
+        <Kpi cor="amber" icone="wallet" rotulo="Investido em mídia"><div className="gl-kpi-val"><span className="gl-unit">R$</span>{n(m.investimento)}</div></Kpi>
+        <Kpi cor="blue" icone="users" rotulo="Leads gerados"><div className="gl-kpi-val">{n(m.leads)}</div></Kpi>
+        <Kpi cor="green" icone="trend" rotulo="Qualificados"><div className="gl-kpi-val">{n(m.qualificados)}</div></Kpi>
+        <Kpi cor="rose" icone="target" rotulo="Custo por qualificado"><div className="gl-kpi-val"><span className="gl-unit">R$</span>{n(m.cplQualificado)}</div></Kpi>
+      </div>
+      <div className="gl-card gl-glass">
+        <div className="gl-ch"><div><h3>Campanhas ativas</h3><p>Custo por qualificado em verde quando dentro da meta</p></div></div>
+        <div className="gl-tablewrap">
+          <table className="gl-table">
+            <thead>
+              <tr><th>Campanha</th><th>Plataforma</th><th className="num">Investido (R$)</th><th className="num">Leads</th><th className="num">Qualificados</th><th className="num">Custo/qualificado (R$)</th></tr>
+            </thead>
+            <tbody>
+              {[...d.campanhas].sort((a, b) => b.investimento - a.investimento).map((c, i) => (
+                <tr key={c.campanha} style={atraso(i)}>
+                  <td>{c.campanha}</td><td>{c.plataforma}</td><td className="num">{n(c.investimento)}</td><td className="num">{n(c.leads)}</td><td className="num">{n(c.qualificados)}</td>
+                  <td className={`num ${c.cplQualificado > METAS.cplQualificado ? 'gl-bad' : 'gl-ok'}`}>{n(c.cplQualificado)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function TelaCappta({ d }: { d: DadosOperacao }) {
+  const k = d.kpiCappta, c = d.cappta;
+  return (
+    <section className="gl-sec">
+      <div className="gl-hello"><div><h2 className="gl-h1">Subadquirência Cappta</h2><div className="gl-h1-sub">Estabelecimentos, volume transacionado e suporte</div></div></div>
+      <div className="gl-row">
+        <Kpi cor="violet" icone="store" rotulo="ECs ativos"><div className="gl-kpi-val">{n(c.ecsAtivos)}</div><div className="gl-pill ok"><b>{sinal(c.novosEcsMes)}</b> novos no mês</div></Kpi>
+        <Kpi cor="cyan" icone="layers" rotulo="Whitelabels"><div className="gl-kpi-val">{n(c.whitelabels)}</div><div className="gl-pill ok"><b>{sinal(k.varWhitelabels)}</b> vs. mês anterior</div></Kpi>
+        <Kpi cor="green" icone="trend" rotulo="TPV vs. mesmo período do mês anterior"><div className="gl-kpi-val"><span className={k.varTpvPct >= 0 ? 'gl-ok' : 'gl-warn'}>{sinal(k.varTpvPct, n1)}</span><span className="gl-unit">%</span></div></Kpi>
+        <Kpi cor="rose" icone="headset" rotulo="Chamados em aberto"><div className="gl-kpi-val">{n(c.chamadosAbertos)}</div><div className="gl-pill warn"><b>{n(c.chamadosSlaRisco)}</b> perto do SLA</div></Kpi>
+      </div>
+      <div className="gl-card gl-glass">
+        <div className="gl-ch"><div><h3>TPV acumulado no mês</h3><p>Realizado vs. meta de R$ {n(METAS.tpvMensal / 1e6)} mi</p></div></div>
+        <LinhaTpv dados={d.tpvAcumulado} metaMes={METAS.tpvMensal} diasMes={METAS.diasMes} />
+      </div>
+    </section>
+  );
+}
+
+const ORDEM_STATUS: Record<string, number> = { 'Em risco': 0, Atrasado: 0, 'Aguardando cliente': 1, 'No prazo': 2 };
+
+function TelaProjetos({ d }: { d: DadosOperacao }) {
+  const p = d.kpiProjetos;
+  return (
+    <section className="gl-sec">
+      <div className="gl-hello"><div><h2 className="gl-h1">Projetos de desenvolvimento</h2>
+        <div className="gl-h1-sub"><b>{n(p.total)}</b> em andamento · <b className="gl-bad">{n(p.emRisco)}</b> em risco · <b className="gl-warn">{n(p.aguardandoCliente)}</b> aguardando cliente · <b>{n(p.horasRealizadas)}</b> h apontadas</div></div></div>
+      <div className="gl-projects">
+        {[...d.projetos].sort((a, b) => (ORDEM_STATUS[a.status] ?? 3) - (ORDEM_STATUS[b.status] ?? 3)).map((pr, i) => {
+          const dias = diasEntre(d.hoje, pr.prazo);
+          const tint = pr.status === 'No prazo' ? 't-ok' : pr.status === 'Aguardando cliente' ? 't-warn' : 't-bad';
+          return (
+            <div key={pr.projeto} className={`gl-proj ${tint}`} style={atraso(i)}>
+              <div className="gl-proj-top"><div className="gl-proj-name">{pr.projeto}</div><span className="gl-proj-st">{pr.status}</span></div>
+              <div className="gl-proj-pct">{n(pr.progresso)}<span className="gl-unit">% concluído</span></div>
+              <div className="gl-meter"><span className="gl-a-w" style={{ ...atraso(i + 3), width: `${pr.progresso}%` }} /></div>
+              <div className="gl-proj-meta">
+                <div>Prazo<b>{dataBR(pr.prazo)}</b><div>{dias >= 0 ? `faltam ${dias} dias` : `${-dias} dias de atraso`}</div></div>
+                <div>Horas (real / previsto)<b>{n(pr.horasRealizadas)} / {n(pr.horasPrevistas)} h</b></div>
+                <div>Impacto<b>{pr.impacto}</b></div>
+                <div>Próxima entrega<b>{pr.proximaEntrega}</b></div>
+              </div>
+              {pr.pendenteCliente && <div className="gl-proj-pend">⏳ Pendente com o cliente: <b>{pr.pendencia}</b></div>}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function Alertas({ alertas }: { alertas: DadosOperacao['alertas'] }) {
+  const cor = (nivel: string) => (nivel === 'alto' ? '#ff6b81' : '#fbbf4a');
+  const item = (a: (typeof alertas)[number], i: number, copia: boolean) => (
+    <span className="gl-alert" key={`${copia ? 'c' : 'a'}${i}`} aria-hidden={copia || undefined}>
+      <i style={{ background: cor(a.nivel), boxShadow: `0 0 8px ${cor(a.nivel)}` }} />
+      {a.texto}
+    </span>
+  );
+  return (
+    <footer className="gl-foot gl-glass">
+      <span className="gl-foot-tag"><Icone nome="bell" />ALERTAS</span>
+      <div className="gl-foot-track">
+        {alertas.length ? (
+          <div className="gl-alerts is-moving">{alertas.map((a, i) => item(a, i, false))}{alertas.map((a, i) => item(a, i, true))}</div>
+        ) : (
+          <div className="gl-alerts">Nenhum alerta no momento ✓</div>
+        )}
+      </div>
+    </footer>
+  );
+}

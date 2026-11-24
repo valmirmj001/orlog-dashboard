@@ -1,0 +1,62 @@
+// Junta as fontes e calcula os indicadores de cada painel. Roda só no servidor.
+import { buscarResumoCappta, buscarTpvPorDia } from '@/lib/fontes/cappta';
+import { buscarFunil, buscarResumoCrm } from '@/lib/fontes/crm';
+import { buscarAssinaturas, buscarCaixa, buscarFinanceiroMensal, buscarUnitEconomics } from '@/lib/fontes/financeiro';
+import { buscarCampanhas, buscarLeadsPorDia } from '@/lib/fontes/marketing';
+import { buscarProjetos } from '@/lib/fontes/projetos';
+import * as ind from '@/lib/indicadores';
+
+export async function carregarOperacao() {
+  const [campanhas, leadsPorDia, funil, crm, tpvPorDia, cappta, projetos] = await Promise.all([
+    buscarCampanhas(),
+    buscarLeadsPorDia(),
+    buscarFunil(),
+    buscarResumoCrm(),
+    buscarTpvPorDia(),
+    buscarResumoCappta(),
+    buscarProjetos(),
+  ]);
+  const marketing = ind.kpiMarketing(campanhas);
+  const kc = ind.kpiCappta(tpvPorDia, cappta);
+  return {
+    // Data de referência dos dados (último dia com TPV). Na integração real, use a data de hoje.
+    hoje: tpvPorDia[tpvPorDia.length - 1]?.data ?? new Date().toISOString().slice(0, 10),
+    campanhas: campanhas.map((c) => ({ ...c, cplQualificado: ind.cplPorCampanha(c) })),
+    leadsPorDia,
+    funil: [...funil].sort((a, b) => a.ordem - b.ordem),
+    crm,
+    tpvAcumulado: ind.tpvAcumulado(tpvPorDia),
+    cappta,
+    projetos,
+    marketing,
+    kpiCappta: kc,
+    kpiProjetos: ind.kpiProjetos(projetos),
+    novosEcsMes: cappta.novosEcsMes,
+    alertas: ind.alertas(marketing, crm, cappta, kc, projetos),
+  };
+}
+export type DadosOperacao = Awaited<ReturnType<typeof carregarOperacao>>;
+
+export async function carregarCeo() {
+  const [operacao, financeiro, caixa, assinaturas, unit] = await Promise.all([
+    carregarOperacao(),
+    buscarFinanceiroMensal(),
+    buscarCaixa(),
+    buscarAssinaturas(),
+    buscarUnitEconomics(),
+  ]);
+  const resultado = ind.resultadoMensal(financeiro);
+  const ultimo = financeiro[financeiro.length - 1];
+  return {
+    operacao,
+    resultado,
+    atual: ind.financeiroAtual(resultado, caixa),
+    caixa,
+    receitaPorLinha: ind.receitaPorLinha(ultimo),
+    despesaPorCategoria: ind.despesaPorCategoria(ultimo),
+    assinaturas: [...assinaturas].sort((a, b) => b.valorMensalBrl - a.valorMensalBrl),
+    custos: ind.custosRecorrentes(assinaturas),
+    unit: ind.unitEconomics(unit),
+  };
+}
+export type DadosCeo = Awaited<ReturnType<typeof carregarCeo>>;

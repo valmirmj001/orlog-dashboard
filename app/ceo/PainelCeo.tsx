@@ -1,0 +1,275 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { sair } from '@/app/login/actions';
+import { COR_ETAPA, COR_STATUS } from '@/app/tv/PainelTv';
+import { Cena } from '@/components/Cena';
+import { atraso } from '@/components/escalas';
+import { BarrasFinanceiro, BarrasH, LinhaCac } from '@/components/Graficos';
+import { Icone, type NomeIcone } from '@/components/Icone';
+import type { DadosCeo } from '@/lib/dados';
+import { dataBR, mesCurto, n, n1, n2, sinal } from '@/lib/formato';
+import { METAS } from '@/lib/metas';
+
+const ABAS: { id: string; rotulo: string; icone: NomeIcone }[] = [
+  { id: 'resumo', rotulo: 'Resumo executivo', icone: 'home' },
+  { id: 'financeiro', rotulo: 'Financeiro', icone: 'wallet' },
+  { id: 'custos', rotulo: 'Custos recorrentes', icone: 'receipt' },
+  { id: 'unit', rotulo: 'Unit economics', icone: 'calc' },
+  { id: 'operacao', rotulo: 'Operação', icone: 'chart' },
+];
+const PAL = ['#6aa6ff', '#4ade9a', '#fbbf4a', '#b69bff', '#ff8aa0', '#5ee0f2'];
+
+function Cartao({ id, cor, icone, rotulo, children }: { id?: string; cor: string; icone: NomeIcone; rotulo: string; children: React.ReactNode }) {
+  return (
+    <div className="ceo-card" id={id}>
+      <div className="gl-kpi-top">
+        <span className={`gl-badge gl-b-${cor}`}><Icone nome={icone} /></span>
+        <span className="gl-arrow"><Icone nome="arrow" /></span>
+      </div>
+      <div className="ceo-label">{rotulo}</div>
+      {children}
+    </div>
+  );
+}
+
+const cls = (ok: boolean, alerta = false) => (ok ? 'ceo-ok' : alerta ? 'ceo-warn' : 'ceo-bad');
+
+export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) {
+  const [aba, setAba] = useState('resumo');
+  useEffect(() => {
+    const h = window.location.hash.slice(1);
+    if (ABAS.some((a) => a.id === h)) setAba(h);
+  }, []);
+  const ir = (id: string) => {
+    setAba(id);
+    history.replaceState(null, '', `#${id}`);
+  };
+
+  const { atual: f, unit: u, custos: c, operacao: op } = dados;
+  const mesFechado = mesCurto(f.mes);
+
+  return (
+    <div className="gl" id="ceo-shell">
+      <Cena />
+      <div className="ceo">
+        <div className="ceo-head">
+          <div>
+            <h1 className="ceo-title">Orlog Soluções · Painel do CEO</h1>
+            <div className="ceo-sub">Financeiro até {mesFechado} (mês fechado) · operação do mês corrente até {dataBR(op.hoje)}</div>
+          </div>
+          <div className="gl-right">
+            <span className="gl-live gl-glass" style={{ color: 'var(--gl-fg)' }} title={email}>🔒 Acesso restrito</span>
+            <form action={sair}>
+              <button className="gl-sair" type="submit">Sair</button>
+            </form>
+          </div>
+        </div>
+
+        <nav className="ceo-tabs gl-glass" role="tablist" aria-label="Seções">
+          {ABAS.map((a) => (
+            <button key={a.id} role="tab" aria-selected={aba === a.id} className={`ceo-tab ${aba === a.id ? 'is-on' : ''}`} onClick={() => ir(a.id)}>
+              <Icone nome={a.icone} />
+              {a.rotulo}
+            </button>
+          ))}
+        </nav>
+
+        {aba === 'resumo' && (
+          <section className="ceo-sec" key="resumo">
+            <p className="ceo-lede">
+              Em {mesFechado} a receita foi de R$ <b>{n1(f.receita / 1000)}</b> mil, {f.receitaVarPct >= 0 ? 'alta' : 'queda'} de <b>{n1(Math.abs(f.receitaVarPct))}</b>% sobre {mesCurto(f.mesAnterior)}, com margem operacional de <b>{n1(f.margemPct)}</b>%. O caixa cobre <b>{n1(f.coberturaMeses)}</b> meses de despesas e cada novo EC custa R$ <b>{n(u.cac)}</b> para ser conquistado.
+            </p>
+            <div className="ceo-grid">
+              <Cartao cor="green" icone="dollar" rotulo={`Receita · ${mesFechado}`}>
+                <div className="ceo-big"><span className="ceo-unit">R$</span>{n1(f.receita / 1000)}<span className="ceo-unit">mil</span></div>
+                <div className="ceo-note"><b className={cls(f.receitaVarPct >= 0)}>{sinal(f.receitaVarPct, n1)}</b>% vs. mês anterior</div>
+              </Cartao>
+              <Cartao cor="blue" icone="trend" rotulo={`Resultado operacional · ${mesFechado}`}>
+                <div className="ceo-big"><span className="ceo-unit">R$</span>{n1(f.resultado / 1000)}<span className="ceo-unit">mil</span></div>
+                <div className="ceo-note">Margem de <b className={cls(f.margemPct >= f.margemAnteriorPct, true)}>{n1(f.margemPct)}</b>%</div>
+              </Cartao>
+              <Cartao cor="amber" icone="wallet" rotulo="Saldo de caixa">
+                <div className="ceo-big"><span className="ceo-unit">R$</span>{n1(f.saldoCaixa / 1000)}<span className="ceo-unit">mil</span></div>
+                <div className="ceo-note">Cobre <b className={cls(f.coberturaMeses >= 3, true)}>{n1(f.coberturaMeses)}</b> meses de despesas</div>
+              </Cartao>
+              <Cartao cor="violet" icone="layers" rotulo="Ferramentas e assinaturas">
+                <div className="ceo-big"><span className="ceo-unit">R$</span>{n(c.totalMensal)}<span className="ceo-unit">/mês</span></div>
+                <div className="ceo-note"><b>{n(c.quantidade)}</b> serviços recorrentes</div>
+              </Cartao>
+              <Cartao cor="rose" icone="target" rotulo={`CAC · ${mesCurto(u.mes)}`}>
+                <div className="ceo-big"><span className="ceo-unit">R$</span>{n(u.cac)}</div>
+                <div className="ceo-note">LTV/CAC de <b className={cls(u.ltvCac >= METAS.ltvCacMinimo)}>{n1(u.ltvCac)}</b>x</div>
+              </Cartao>
+            </div>
+
+            <div className="ceo-card">
+              <h2 className="ceo-h3">Do investimento à receita <small>mês corrente</small></h2>
+              <div className="ceo-flow">
+                <div className="ceo-step"><div className="ceo-label">Investido em mídia</div><div className="ceo-big"><span className="ceo-unit">R$</span>{n(op.marketing.investimento)}</div></div>
+                <div className="ceo-step"><div className="ceo-label">Leads</div><div className="ceo-big">{n(op.marketing.leads)}</div><div className="ceo-conv">R$ {n(op.marketing.custoPorLead)} por lead</div></div>
+                <div className="ceo-step"><div className="ceo-label">Qualificados</div><div className="ceo-big">{n(op.marketing.qualificados)}</div><div className="ceo-conv">{n1(op.marketing.taxaQualificacao)}% dos leads</div></div>
+                <div className="ceo-step"><div className="ceo-label">Novos ECs</div><div className="ceo-big">{n(op.novosEcsMes)}</div><div className="ceo-conv">{n1(op.marketing.qualificados ? (op.novosEcsMes / op.marketing.qualificados) * 100 : 0)}% dos qualificados</div></div>
+                <div className="ceo-step"><div className="ceo-label">Custo por novo EC</div><div className="ceo-big"><span className="ceo-unit">R$</span>{n(op.novosEcsMes ? Math.round(op.marketing.investimento / op.novosEcsMes) : 0)}</div><div className="ceo-conv">no mês corrente</div></div>
+              </div>
+            </div>
+
+            <div className="ceo-grid">
+              <Cartao cor="green" icone="dollar" rotulo="TPV do mês">
+                <div className="ceo-big"><span className="ceo-unit">R$</span>{n2(op.kpiCappta.tpvMi)}<span className="ceo-unit">mi</span></div>
+                <div className="ceo-note"><b className={cls(op.kpiCappta.pctMetaProporcional >= 100, true)}>{n1(op.kpiCappta.pctMetaProporcional)}</b>% da meta proporcional</div>
+              </Cartao>
+              <Cartao cor="violet" icone="store" rotulo="ECs ativos">
+                <div className="ceo-big">{n(op.cappta.ecsAtivos)}</div>
+                <div className="ceo-note"><b className="ceo-ok">{sinal(op.kpiCappta.varEcs)}</b> no mês · <b>{n(op.cappta.whitelabels)}</b> whitelabels</div>
+              </Cartao>
+              <Cartao cor="amber" icone="target" rotulo="Custo por lead qualificado">
+                <div className="ceo-big"><span className="ceo-unit">R$</span><span className={cls(op.marketing.cplQualificado <= METAS.cplQualificado)}>{n(op.marketing.cplQualificado)}</span></div>
+                <div className="ceo-note">Meta: até R$ {n(METAS.cplQualificado)}</div>
+              </Cartao>
+              <Cartao cor="blue" icone="kanban" rotulo="Projetos">
+                <div className="ceo-big"><span className={cls(op.kpiProjetos.emRisco === 0)}>{n(op.kpiProjetos.emRisco)}</span><span className="ceo-unit">em risco</span></div>
+                <div className="ceo-note"><b>{n(op.kpiProjetos.aguardandoCliente)}</b> aguardando cliente de <b>{n(op.kpiProjetos.total)}</b> ativos</div>
+              </Cartao>
+            </div>
+          </section>
+        )}
+
+        {aba === 'financeiro' && (
+          <section className="ceo-sec" key="financeiro">
+            <div className="ceo-card">
+              <h2 className="ceo-h3">Receita e despesa por mês <small>últimos 12 meses fechados</small></h2>
+              <BarrasFinanceiro dados={dados.resultado} />
+            </div>
+            <div className="ceo-grid-2">
+              <div className="ceo-card">
+                <h2 className="ceo-h3">De onde vem a receita <small>{mesFechado}</small></h2>
+                <BarrasH estilo="ceo" mostrarPct formato={(v) => `R$ ${n(v)}`} itens={dados.receitaPorLinha.map((x, i) => ({ ...x, cor: PAL[i % PAL.length] }))} />
+              </div>
+              <div className="ceo-card">
+                <h2 className="ceo-h3">Para onde vai o dinheiro <small>{mesFechado}</small></h2>
+                <BarrasH estilo="ceo" mostrarPct formato={(v) => `R$ ${n(v)}`} itens={dados.despesaPorCategoria.map((x, i) => ({ ...x, cor: PAL[(i + 2) % PAL.length] }))} />
+              </div>
+            </div>
+            <div className="ceo-grid">
+              <Cartao cor="green" icone="wallet" rotulo="Saldo de caixa hoje"><div className="ceo-big"><span className="ceo-unit">R$</span>{n(dados.caixa.saldoCaixa)}</div></Cartao>
+              <Cartao cor="blue" icone="trend" rotulo="A receber em 30 dias"><div className="ceo-big ceo-ok"><span className="ceo-unit">R$</span>{n(dados.caixa.contasReceber30d)}</div></Cartao>
+              <Cartao cor="rose" icone="receipt" rotulo="A pagar em 30 dias"><div className="ceo-big ceo-bad"><span className="ceo-unit">R$</span>{n(dados.caixa.contasPagar30d)}</div></Cartao>
+              <Cartao cor="amber" icone="calc" rotulo="Caixa projetado em 30 dias"><div className="ceo-big"><span className="ceo-unit">R$</span>{n(f.caixaProjetado)}</div></Cartao>
+            </div>
+          </section>
+        )}
+
+        {aba === 'custos' && (
+          <section className="ceo-sec" key="custos">
+            <div className="ceo-grid">
+              <Cartao cor="violet" icone="receipt" rotulo="Total mensal"><div className="ceo-big"><span className="ceo-unit">R$</span>{n(c.totalMensal)}</div><div className="ceo-note">≈ R$ <b>{n(c.totalAnual)}</b> por ano</div></Cartao>
+              <Cartao cor="blue" icone="layers" rotulo="IA (Claude e API)"><div className="ceo-big"><span className="ceo-unit">R$</span>{n(c.ia)}</div><div className="ceo-note">por mês</div></Cartao>
+              <Cartao cor="cyan" icone="card" rotulo="Infraestrutura (Vercel, AWS…)"><div className="ceo-big"><span className="ceo-unit">R$</span>{n(c.infraestrutura)}</div><div className="ceo-note">por mês</div></Cartao>
+              <Cartao cor="amber" icone="trend" rotulo="Custos variáveis por uso"><div className="ceo-big"><span className="ceo-unit">R$</span>{n(c.variavel)}</div><div className="ceo-note">mudam com o consumo do mês</div></Cartao>
+            </div>
+            <div className="ceo-grid-2">
+              <div className="ceo-card"><h2 className="ceo-h3">Por categoria <small>R$ por mês</small></h2><BarrasH estilo="ceo" mostrarPct formato={(v) => `R$ ${n(v)}`} itens={c.porCategoria.map((x) => ({ ...x, cor: '#8fc0ff' }))} /></div>
+              <div className="ceo-card"><h2 className="ceo-h3">Por área responsável <small>R$ por mês</small></h2><BarrasH estilo="ceo" mostrarPct formato={(v) => `R$ ${n(v)}`} itens={c.porArea.map((x) => ({ ...x, cor: '#b69bff' }))} /></div>
+            </div>
+            <div className="ceo-card">
+              <h2 className="ceo-h3">Todas as assinaturas <small>valores em moeda estrangeira convertidos para reais</small></h2>
+              <div className="ceo-tablewrap">
+                <table className="ceo-table">
+                  <thead><tr><th>Serviço</th><th>Categoria</th><th>Cobrança</th><th className="num">Valor original</th><th>Moeda</th><th className="num">R$ / mês</th><th>Próxima cobrança</th><th>Área</th></tr></thead>
+                  <tbody>
+                    {dados.assinaturas.map((a, i) => (
+                      <tr key={a.ferramenta} style={atraso(i)}>
+                        <td>{a.ferramenta}</td><td>{a.categoria}</td><td>{a.ciclo}</td><td className="num">{n(a.valorOriginal)}</td><td>{a.moeda}</td><td className="num">{n(a.valorMensalBrl)}</td><td>{dataBR(a.proximaCobranca)}</td><td>{a.area}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {aba === 'unit' && (
+          <section className="ceo-sec" key="unit">
+            <div className="ceo-grid">
+              <Cartao cor="rose" icone="target" rotulo={`CAC · ${mesCurto(u.mes)}`}><div className="ceo-big"><span className="ceo-unit">R$</span>{n(u.cac)}</div><div className="ceo-note">investimento em marketing ÷ novos ECs</div></Cartao>
+              <Cartao cor="green" icone="dollar" rotulo="LTV por EC"><div className="ceo-big"><span className="ceo-unit">R$</span>{n(u.ltv)}</div><div className="ceo-note">margem gerada durante a vida do cliente</div></Cartao>
+              <Cartao cor="blue" icone="trend" rotulo="LTV / CAC"><div className="ceo-big"><span className={cls(u.ltvCac >= METAS.ltvCacMinimo)}>{n1(u.ltvCac)}</span><span className="ceo-unit">x</span></div><div className="ceo-note">acima de {METAS.ltvCacMinimo}x é considerado saudável</div></Cartao>
+              <Cartao cor="amber" icone="calc" rotulo="Payback do CAC"><div className="ceo-big">{n1(u.paybackMeses)}<span className="ceo-unit">meses</span></div></Cartao>
+              <Cartao cor="violet" icone="users" rotulo="Churn mensal"><div className="ceo-big">{n1(u.churnPct)}<span className="ceo-unit">%</span></div><div className="ceo-note">receita média de R$ <b>{n2(u.receitaMediaPorEc)}</b> por EC</div></Cartao>
+            </div>
+            <div className="ceo-card">
+              <h2 className="ceo-h3">CAC por mês <small>quanto custa trazer um novo estabelecimento</small></h2>
+              <LinhaCac dados={u.serie} />
+            </div>
+            <p className="ceo-premissa">Premissa usada no LTV: margem de contribuição de {n(METAS.margemContribuicao * 100)}% sobre a receita de cada EC (ajuste em lib/metas.ts).</p>
+          </section>
+        )}
+
+        {aba === 'operacao' && (
+          <section className="ceo-sec" key="operacao">
+            <div className="ceo-grid-2">
+              <div className="ceo-card">
+                <h2 className="ceo-h3">Funil do CRM <small>leads do tráfego pago no mês</small></h2>
+                <BarrasH estilo="ceo" itens={op.funil.map((x) => ({ rotulo: x.etapa, valor: x.quantidade, cor: COR_ETAPA[x.etapa] ?? '#6aa6ff' }))} />
+              </div>
+              <div className="ceo-card">
+                <h2 className="ceo-h3">Subadquirência Cappta</h2>
+                <div className="ceo-grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,130px),1fr))' }}>
+                  <div><div className="ceo-label">ECs ativos</div><div className="ceo-big">{n(op.cappta.ecsAtivos)}</div></div>
+                  <div><div className="ceo-label">Whitelabels</div><div className="ceo-big">{n(op.cappta.whitelabels)}</div></div>
+                  <div><div className="ceo-label">Chamados abertos</div><div className="ceo-big">{n(op.cappta.chamadosAbertos)}</div></div>
+                  <div><div className="ceo-label">TPV vs. mês anterior</div><div className="ceo-big"><span className={cls(op.kpiCappta.varTpvPct >= 0)}>{sinal(op.kpiCappta.varTpvPct, n1)}</span><span className="ceo-unit">%</span></div></div>
+                </div>
+              </div>
+            </div>
+            <div className="ceo-card">
+              <h2 className="ceo-h3">Campanhas ativas</h2>
+              <div className="ceo-tablewrap">
+                <table className="ceo-table">
+                  <thead><tr><th>Campanha</th><th>Plataforma</th><th className="num">Investido (R$)</th><th className="num">Leads</th><th className="num">Qualificados</th><th className="num">Custo/qualificado (R$)</th></tr></thead>
+                  <tbody>
+                    {[...op.campanhas].sort((a, b) => b.investimento - a.investimento).map((x, i) => (
+                      <tr key={x.campanha} style={atraso(i)}>
+                        <td>{x.campanha}</td><td>{x.plataforma}</td><td className="num">{n(x.investimento)}</td><td className="num">{n(x.leads)}</td><td className="num">{n(x.qualificados)}</td>
+                        <td className={`num ${cls(x.cplQualificado <= METAS.cplQualificado)}`}>{n(x.cplQualificado)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div className="ceo-card">
+              <h2 className="ceo-h3">Projetos de desenvolvimento</h2>
+              <div className="ceo-tablewrap">
+                <table className="ceo-table">
+                  <thead><tr><th>Projeto</th><th>Situação</th><th className="num">Progresso (%)</th><th>Prazo</th><th className="num">Horas</th><th className="num">Previstas</th><th>Impacto</th><th>Pendente com cliente</th></tr></thead>
+                  <tbody>
+                    {op.projetos.map((p, i) => (
+                      <tr key={p.projeto} style={atraso(i)}>
+                        <td>{p.projeto}</td>
+                        <td><span className="ceo-pill" style={{ color: COR_STATUS[p.status] }}>{p.status}</span></td>
+                        <td className="num">{n(p.progresso)}</td><td>{dataBR(p.prazo)}</td><td className="num">{n(p.horasRealizadas)}</td><td className="num">{n(p.horasPrevistas)}</td><td>{p.impacto}</td><td>{p.pendencia || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        )}
+
+        <details className="ceo-defs">
+          <summary>Como cada indicador é calculado</summary>
+          <p>
+            Resultado operacional é a receita menos pessoal, ferramentas, marketing e despesas operacionais. Cobertura de caixa é o saldo atual dividido pela despesa do último mês
+            fechado. CAC é o investimento em marketing do mês dividido pelos novos estabelecimentos. LTV é a receita média mensal por EC vezes a margem de contribuição, dividida pelo
+            churn mensal. Payback é o CAC dividido pela margem mensal de um EC. Custo por lead qualificado é o investimento em mídia dividido pelos leads marcados como qualificados no CRM.
+          </p>
+        </details>
+      </div>
+      <div className="gl-sample">Dados de exemplo · acesso restrito ao CEO</div>
+    </div>
+  );
+}

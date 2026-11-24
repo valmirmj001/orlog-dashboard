@@ -1,0 +1,155 @@
+// Cálculo dos indicadores a partir dos dados brutos. Mesmas fórmulas do protótipo.
+import { METAS } from '@/lib/metas';
+import type { Assinatura, Caixa, Campanha, CapptaResumo, CrmResumo, FinanceiroMes, Projeto, TpvDia, UnitMes } from '@/lib/tipos';
+
+const soma = <T,>(lista: T[], f: (x: T) => number) => lista.reduce((s, x) => s + f(x), 0);
+const r1 = (v: number) => Math.round(v * 10) / 10;
+
+export function kpiMarketing(campanhas: Campanha[]) {
+  const investimento = soma(campanhas, (c) => c.investimento);
+  const leads = soma(campanhas, (c) => c.leads);
+  const qualificados = soma(campanhas, (c) => c.qualificados);
+  return {
+    investimento,
+    leads,
+    qualificados,
+    cplQualificado: qualificados ? Math.round(investimento / qualificados) : 0,
+    custoPorLead: leads ? Math.round(investimento / leads) : 0,
+    taxaQualificacao: leads ? r1((qualificados / leads) * 100) : 0,
+    pctOrcamento: Math.round((investimento / METAS.investimentoMensal) * 100),
+  };
+}
+export type KpiMarketing = ReturnType<typeof kpiMarketing>;
+
+export const cplPorCampanha = (c: Campanha) => (c.qualificados ? Math.round(c.investimento / c.qualificados) : 0);
+
+export function tpvAcumulado(dias: TpvDia[]) {
+  let s = 0;
+  return dias.map((d) => ({ data: d.data, valor: Math.round((s += d.tpv)) }));
+}
+
+export function kpiCappta(dias: TpvDia[], r: CapptaResumo) {
+  const total = soma(dias, (d) => d.tpv);
+  const metaProporcional = (METAS.tpvMensal * dias.length) / METAS.diasMes;
+  return {
+    tpvTotal: total,
+    tpvMi: Math.round(total / 1e4) / 100,
+    pctMetaProporcional: r1((total / metaProporcional) * 100),
+    pctMetaMes: r1((total / METAS.tpvMensal) * 100),
+    pctMesDecorrido: r1((dias.length / METAS.diasMes) * 100),
+    varTpvPct: r1((total / r.tpvMesmoPeriodoMesAnterior - 1) * 100),
+    varEcs: r.ecsAtivos - r.ecsMesAnterior,
+    varWhitelabels: r.whitelabels - r.whitelabelsMesAnterior,
+  };
+}
+export type KpiCappta = ReturnType<typeof kpiCappta>;
+
+export function kpiProjetos(projetos: Projeto[]) {
+  return {
+    total: projetos.length,
+    emRisco: projetos.filter((p) => p.status === 'Em risco' || p.status === 'Atrasado').length,
+    aguardandoCliente: projetos.filter((p) => p.pendenteCliente).length,
+    horasRealizadas: soma(projetos, (p) => p.horasRealizadas),
+  };
+}
+export type KpiProjetos = ReturnType<typeof kpiProjetos>;
+
+export type Alerta = { nivel: 'alto' | 'medio'; texto: string };
+
+export function alertas(m: KpiMarketing, crm: CrmResumo, cappta: CapptaResumo, kc: KpiCappta, projetos: Projeto[]): Alerta[] {
+  const lista: Alerta[] = [];
+  const fmt = new Intl.NumberFormat('pt-BR');
+  if (m.cplQualificado > METAS.cplQualificado)
+    lista.push({ nivel: 'alto', texto: `Custo por lead qualificado em R$ ${fmt.format(m.cplQualificado)}, acima da meta de R$ ${fmt.format(METAS.cplQualificado)}` });
+  if (crm.esperaAcima2h > 0) lista.push({ nivel: 'alto', texto: `${crm.esperaAcima2h} leads esperando atendimento há mais de 2 horas` });
+  if (cappta.chamadosSlaRisco > 0) lista.push({ nivel: 'medio', texto: `${cappta.chamadosSlaRisco} chamados perto de estourar o SLA` });
+  if (kc.pctMetaProporcional < 100)
+    lista.push({ nivel: 'medio', texto: `TPV em ${kc.pctMetaProporcional.toLocaleString('pt-BR')}% da meta proporcional do mês` });
+  for (const p of projetos) {
+    if (p.status === 'Em risco' || p.status === 'Atrasado') lista.push({ nivel: 'alto', texto: `Projeto ${p.projeto} ${p.status.toLowerCase()}` });
+    if (p.pendenteCliente) lista.push({ nivel: 'medio', texto: `Projeto ${p.projeto} aguardando cliente: ${p.pendencia}` });
+  }
+  return lista;
+}
+
+// ---------- Financeiro ----------
+
+export function resultadoMensal(meses: FinanceiroMes[]) {
+  return meses.map((m) => {
+    const receita = m.receitaSubadquirencia + m.receitaProjetos + m.receitaWhitelabel;
+    const despesa = m.despesaPessoal + m.despesaFerramentas + m.despesaMarketing + m.despesaOperacional;
+    return { mes: m.mes, receita, despesa, resultado: receita - despesa, margemPct: r1(((receita - despesa) / receita) * 100) };
+  });
+}
+export type ResultadoMes = ReturnType<typeof resultadoMensal>[number];
+
+export function financeiroAtual(res: ResultadoMes[], caixa: Caixa) {
+  const a = res[res.length - 1];
+  const b = res[res.length - 2] ?? a;
+  return {
+    mes: a.mes,
+    mesAnterior: b.mes,
+    receita: a.receita,
+    receitaVarPct: r1((a.receita / b.receita - 1) * 100),
+    resultado: a.resultado,
+    margemPct: a.margemPct,
+    margemAnteriorPct: b.margemPct,
+    saldoCaixa: caixa.saldoCaixa,
+    coberturaMeses: r1(caixa.saldoCaixa / a.despesa),
+    caixaProjetado: caixa.saldoCaixa + caixa.contasReceber30d - caixa.contasPagar30d,
+  };
+}
+
+export function receitaPorLinha(m: FinanceiroMes) {
+  return [
+    { rotulo: 'Subadquirência', valor: m.receitaSubadquirencia },
+    { rotulo: 'Projetos', valor: m.receitaProjetos },
+    { rotulo: 'Whitelabel', valor: m.receitaWhitelabel },
+  ];
+}
+
+export function despesaPorCategoria(m: FinanceiroMes) {
+  return [
+    { rotulo: 'Pessoal', valor: m.despesaPessoal },
+    { rotulo: 'Marketing', valor: m.despesaMarketing },
+    { rotulo: 'Operacional', valor: m.despesaOperacional },
+    { rotulo: 'Ferramentas', valor: m.despesaFerramentas },
+  ];
+}
+
+export function custosRecorrentes(lista: Assinatura[]) {
+  const total = soma(lista, (a) => a.valorMensalBrl);
+  const agrupar = (chave: (a: Assinatura) => string) => {
+    const mapa = new Map<string, number>();
+    for (const a of lista) mapa.set(chave(a), (mapa.get(chave(a)) ?? 0) + a.valorMensalBrl);
+    return [...mapa].map(([rotulo, valor]) => ({ rotulo, valor })).sort((x, y) => y.valor - x.valor);
+  };
+  return {
+    totalMensal: total,
+    totalAnual: total * 12,
+    quantidade: lista.length,
+    ia: soma(lista.filter((a) => a.categoria === 'IA'), (a) => a.valorMensalBrl),
+    infraestrutura: soma(lista.filter((a) => a.categoria === 'Infraestrutura'), (a) => a.valorMensalBrl),
+    variavel: soma(lista.filter((a) => a.ciclo === 'Variável'), (a) => a.valorMensalBrl),
+    porCategoria: agrupar((a) => a.categoria),
+    porArea: agrupar((a) => a.area),
+  };
+}
+
+export function unitEconomics(meses: UnitMes[]) {
+  const serie = meses.map((m) => ({ mes: m.mes, cac: Math.round(m.investimentoMarketing / m.novosEcs) }));
+  const u = meses[meses.length - 1];
+  const cac = u.investimentoMarketing / u.novosEcs;
+  const margemMes = u.receitaMediaPorEc * METAS.margemContribuicao;
+  const ltv = margemMes / (u.churnMensalPct / 100);
+  return {
+    serie,
+    mes: u.mes,
+    cac: Math.round(cac),
+    ltv: Math.round(ltv),
+    ltvCac: r1(ltv / cac),
+    paybackMeses: r1(cac / margemMes),
+    churnPct: u.churnMensalPct,
+    receitaMediaPorEc: u.receitaMediaPorEc,
+  };
+}
