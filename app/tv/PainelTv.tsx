@@ -25,6 +25,8 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
   const router = useRouter();
   const [tela, setTela] = useState(0);
   const [pausado, setPausado] = useState(false);
+  const [debug, setDebug] = useState(false);
+  useEffect(() => setDebug(new URLSearchParams(window.location.search).get('debug') === '1'), []);
   const barra = useRef<HTMLDivElement>(null);
   const raiz = useRef<HTMLDivElement>(null);
   const inicio = useRef(Date.now());
@@ -57,9 +59,15 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
       el.style.zoom = '';
       el.style.minHeight = '';
       const w = window.innerWidth, h = window.innerHeight;
-      const toque = window.matchMedia('(pointer: coarse)').matches;
-      if (w < h || (toque && w < 1400) || w < 700) return; // celular e tablet rolam normalmente
-      const manual = Number(new URLSearchParams(window.location.search).get('escala')) || 1;
+      const q = new URLSearchParams(window.location.search);
+      // Fire TV (AFT...), Android TV e afins: o navegador embutido (ex.: Fully Kiosk)
+      // costuma se dizer "tela de toque" mesmo sem ter, então identificamos pelo aparelho.
+      const ehTv = q.get('tv') === '1' || /\bAFT|Android TV|GoogleTV|SmartTV|SMART-TV|BRAVIA|Tizen|Web0S|WebOS|CrKey|AppleTV/i.test(navigator.userAgent);
+      const toque = !ehTv && window.matchMedia('(pointer: coarse)').matches;
+      const info = document.getElementById('tv-debug');
+      if (info) info.textContent = `tela ${w}×${h} · tv=${ehTv} · toque=${toque} · ${navigator.userAgent}`;
+      if (!ehTv && (w < h || (toque && w < 1400) || w < 700)) return; // celular e tablet rolam normalmente
+      const manual = Number(q.get('escala')) || 1;
       let zoom = (w / 1920) * manual;
       // Reduz mais um pouco, se preciso, até a altura caber (cada redução alarga o layout).
       for (let i = 0; i < 10; i++) {
@@ -69,6 +77,7 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
         zoom *= (h / altura) * 0.99;
       }
       el.style.minHeight = `${100 / zoom}vh`;
+      if (info) info.textContent += ` · zoom=${zoom.toFixed(3)}`;
     };
     ajustar();
     // Fontes e gráficos terminam de carregar depois e mudam a altura: reajusta.
@@ -141,6 +150,7 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
 
       <Alertas alertas={dados.alertas} />
       <div className="gl-sample">Dados de exemplo · substitua as fontes em lib/fontes</div>
+      {debug && <div id="tv-debug" style={{ position: 'fixed', left: 8, bottom: 8, zIndex: 99, background: '#000c', color: '#fff', font: '14px monospace', padding: '6px 10px', borderRadius: 8, maxWidth: '96vw' }} />}
     </div>
   );
 }
