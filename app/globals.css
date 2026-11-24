@@ -315,6 +315,15 @@ details.ceo-defs summary { cursor: pointer; color: var(--color-fg); }
 #tv .gl-tl-card { padding: 8px 12px; }
 #tv .gl-chips { margin-top: 4px; }
 #tv .gl-hello .gl-lede { margin-top: 4px; }
+/* Modo leve para TV (Fire Stick e afins têm pouca GPU): sem desfoque de vidro, sem bolhas
+   animadas e sem brilho nas barras, que eram recalculados a cada quadro e travavam as animações. */
+#tv.is-tv .gl-glass, #tv.is-tv .gl-proj, #tv.is-tv .gl-tip { -webkit-backdrop-filter: none; backdrop-filter: none; }
+#tv.is-tv .gl-glass { background: linear-gradient(135deg, rgba(58,52,56,.72), rgba(40,34,34,.58)); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 10px 28px rgba(0,0,0,.25); }
+#tv.is-tv .gl-orb { animation: none !important; filter: none; opacity: .18; }
+#tv.is-tv .gl-chart [style*="drop-shadow"], #tv.is-tv .gl-spark [style*="drop-shadow"] { filter: none !important; }
+#tv.is-tv .gl-meter > span, #tv.is-tv .gl-btrack > span { box-shadow: none !important; }
+#tv.is-tv .gl-kpi-val, #tv.is-tv .gl-proj-pct { animation-name: glNumTv; }
+@keyframes glNumTv { from { opacity: 0; transform: translateY(8px); } }
 .gl-grid-fill { flex: 1; min-height: 0; }
 .gl-card-col { display: flex; flex-direction: column; }
 .gl-chart-col { flex: 1; display: flex; flex-direction: column; min-height: 0; }

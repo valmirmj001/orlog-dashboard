@@ -52,42 +52,66 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
   // reduz o conjunto para caber inteiro, sem rolagem. Navegadores de TV (ex.: Fire TV)
   // costumam informar ~960 px de largura, o que deixaria tudo grande demais.
   // Ajuste manual opcional pela URL: /tv?escala=0.9 (menor) ou ?escala=1.1 (maior).
+  //
+  // O zoom só é recalculado do zero ao abrir a página e quando a janela muda de tamanho.
+  // Na troca de tela ele só diminui, se a nova tela não couber, e isso acontece antes
+  // do primeiro quadro. Assim nada é remontado no meio das animações.
+  const zoomAtual = useRef(0); // 0 = sem redução (celular/tablet)
+  const [modoTv, setModoTv] = useState(false);
+
+  const encaixar = (el: HTMLDivElement, zoomInicial: number) => {
+    const h = window.innerHeight;
+    let zoom = zoomInicial;
+    // Reduz até a altura caber (cada redução alarga o layout, por isso repete).
+    for (let i = 0; i < 10; i++) {
+      el.style.zoom = String(zoom);
+      const altura = document.documentElement.scrollHeight; // altura real na tela
+      if (altura <= h + 1) break;
+      zoom *= (h / altura) * 0.99;
+    }
+    el.style.minHeight = `${100 / zoom}vh`;
+    zoomAtual.current = zoom;
+    const info = document.getElementById('tv-debug');
+    if (info) info.textContent = `tela ${window.innerWidth}×${h} · zoom=${zoom.toFixed(3)} · ${navigator.userAgent}`;
+  };
+
   useLayoutEffect(() => {
-    const ajustar = () => {
+    const recalcular = () => {
       const el = raiz.current;
       if (!el) return;
-      el.style.zoom = '';
-      el.style.minHeight = '';
       const w = window.innerWidth, h = window.innerHeight;
       const q = new URLSearchParams(window.location.search);
       // Fire TV (AFT...), Android TV e afins: o navegador embutido (ex.: Fully Kiosk)
       // costuma se dizer "tela de toque" mesmo sem ter, então identificamos pelo aparelho.
       const ehTv = q.get('tv') === '1' || /\bAFT|Android TV|GoogleTV|SmartTV|SMART-TV|BRAVIA|Tizen|Web0S|WebOS|CrKey|AppleTV/i.test(navigator.userAgent);
       const toque = !ehTv && window.matchMedia('(pointer: coarse)').matches;
-      const info = document.getElementById('tv-debug');
-      if (info) info.textContent = `tela ${w}×${h} · tv=${ehTv} · toque=${toque} · ${navigator.userAgent}`;
-      if (!ehTv && (w < h || (toque && w < 1400) || w < 700)) return; // celular e tablet rolam normalmente
-      const manual = Number(q.get('escala')) || 1;
-      let zoom = (w / 1920) * manual;
-      // Reduz mais um pouco, se preciso, até a altura caber (cada redução alarga o layout).
-      for (let i = 0; i < 10; i++) {
-        el.style.zoom = String(zoom);
-        const altura = document.documentElement.scrollHeight; // altura real na tela
-        if (altura <= h + 1) break;
-        zoom *= (h / altura) * 0.99;
+      setModoTv(ehTv);
+      if (!ehTv && (w < h || (toque && w < 1400) || w < 700)) {
+        // celular e tablet rolam normalmente
+        el.style.zoom = '';
+        el.style.minHeight = '';
+        zoomAtual.current = 0;
+        return;
       }
-      el.style.minHeight = `${100 / zoom}vh`;
-      if (info) info.textContent += ` · zoom=${zoom.toFixed(3)}`;
+      encaixar(el, (w / 1920) * (Number(q.get('escala')) || 1));
     };
-    ajustar();
-    // Fontes e gráficos terminam de carregar depois e mudam a altura: reajusta.
-    const timers = [300, 1200, 3000].map((ms) => setTimeout(ajustar, ms));
-    document.fonts?.ready.then(ajustar);
-    window.addEventListener('resize', ajustar);
+    recalcular();
+    // Fontes terminam de carregar depois e mudam a altura: reajusta uma vez.
+    const t = setTimeout(recalcular, 1500);
+    document.fonts?.ready.then(recalcular);
+    window.addEventListener('resize', recalcular);
     return () => {
-      timers.forEach(clearTimeout);
-      window.removeEventListener('resize', ajustar);
+      clearTimeout(t);
+      window.removeEventListener('resize', recalcular);
     };
+  }, []);
+
+  // Troca de tela ou dados novos: só reduz, se preciso, antes do primeiro quadro.
+  useLayoutEffect(() => {
+    const el = raiz.current;
+    if (el && zoomAtual.current && document.documentElement.scrollHeight > window.innerHeight + 1) {
+      encaixar(el, zoomAtual.current);
+    }
   }, [tela, dados]);
 
   // Busca dados novos periodicamente (refaz a página no servidor sem recarregar a tela).
@@ -104,7 +128,7 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
   const atual = TELAS[tela].id;
 
   return (
-    <div className="gl" id="tv" ref={raiz}>
+    <div className={modoTv ? 'gl is-tv' : 'gl'} id="tv" ref={raiz}>
       <Cena />
       <header className="gl-top">
         <div className="gl-brand">

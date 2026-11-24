@@ -29,7 +29,7 @@ export function Sparkline({ valores, cor }: { valores: number[]; cor: string }) 
   const pts = valores.map((v, i) => [x(i), y(v)] as [number, number]);
   return (
     <div className="gl-spark" aria-hidden="true">
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+      <svg viewBox={`0 0 ${W} ${H}`} height={H} preserveAspectRatio="none">
         <defs>
           <linearGradient id={`sp${id}`} x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stopColor={cor} stopOpacity=".35" />
@@ -60,7 +60,7 @@ export function BarrasLeads({ dados, preencher = false }: { dados: { data: strin
   return (
     <div className={preencher ? 'gl-chart-col' : undefined}>
     <div className={preencher ? 'gl-chart gl-chart-fill' : 'gl-chart'} ref={ref}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Leads por dia no mês, com o dia mais recente em destaque">
+      <svg viewBox={`0 0 ${W} ${H}`} height={H} role="img" aria-label="Leads por dia no mês, com o dia mais recente em destaque">
         <defs>
           <linearGradient id="glBarBlue" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#8fc0ff" /><stop offset="1" stopColor="#3d6fe6" /></linearGradient>
           <linearGradient id="glBarGlass" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".34" /><stop offset="1" stopColor="#fff" stopOpacity=".1" /></linearGradient>
@@ -121,7 +121,7 @@ export function LinhaTpv({ dados, metaMes, diasMes }: { dados: { data: string; v
   const mesAno = ult.data.slice(5, 7);
   return (
     <div className="gl-chart" ref={ref} style={{ minHeight: 300 }}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="TPV acumulado no mês comparado à linha da meta">
+      <svg viewBox={`0 0 ${W} ${H}`} height={H} role="img" aria-label="TPV acumulado no mês comparado à linha da meta">
         <defs>
           <linearGradient id="glTpv" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#8fc0ff" stopOpacity=".45" /><stop offset="1" stopColor="#8fc0ff" stopOpacity="0" /></linearGradient>
         </defs>
@@ -216,7 +216,7 @@ export function BarrasFinanceiro({ dados }: { dados: { mes: string; receita: num
   const passo = Math.ceil(dados.length / Math.max(3, Math.floor(W / 64)));
   return (
     <div className="ceo-chart" ref={ref}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Receita e despesa por mês nos últimos 12 meses">
+      <svg viewBox={`0 0 ${W} ${H}`} height={H} role="img" aria-label="Receita e despesa por mês nos últimos 12 meses">
         {ticks.map((t) => (
           <g key={t}>
             <line x1={m.l} x2={W - m.r} y1={y(t)} y2={y(t)} stroke="rgba(255,255,255,.08)" />
@@ -258,7 +258,7 @@ export function LinhaCac({ dados }: { dados: { mes: string; cac: number }[] }) {
   const passo = Math.ceil(dados.length / Math.max(3, Math.floor(W / 64)));
   return (
     <div className="ceo-chart" ref={ref}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="CAC por mês nos últimos 12 meses">
+      <svg viewBox={`0 0 ${W} ${H}`} height={H} role="img" aria-label="CAC por mês nos últimos 12 meses">
         {ticks.map((t) => (
           <g key={t}>
             <line x1={m.l} x2={W - m.r} y1={y(t)} y2={y(t)} stroke="rgba(255,255,255,.08)" />
