@@ -298,6 +298,11 @@ details.ceo-defs summary { cursor: pointer; color: var(--color-fg); }
 .lg-btn:disabled { opacity: .7; cursor: wait; transform: none; }
 .lg-erro { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: rgba(255,107,129,.16); border: 1px solid rgba(255,107,129,.4); color: #ffd1d9; font-size: 13px; line-height: 1.45; }
 .lg-dica { margin: 18px 0 0; color: var(--gl-dim); font-size: 12px; line-height: 1.5; text-align: center; }
+/* TV e telas baixas na horizontal (ex.: Fire TV, que informa 960×540): login compacto, cabe sem rolar */
+@media (orientation: landscape) and (max-height: 640px) {
+  .lg { padding: 12px; }
+  .lg-card { zoom: .72; }
+}
 .gl-sair { border: 1px solid var(--gl-line); background: rgba(255,255,255,.08); color: var(--gl-fg); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .gl-sair:hover { background: rgba(255,255,255,.16); }
 
