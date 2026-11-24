@@ -46,24 +46,39 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
     return () => clearInterval(t);
   }, [tela, pausado]);
 
-  // Em telas grandes (TV), reduz o conjunto para caber inteiro na tela, sem rolagem.
+  // Em TV e monitor, monta o painel como se a tela tivesse 1920 px de largura e
+  // reduz o conjunto para caber inteiro, sem rolagem. Navegadores de TV (ex.: Fire TV)
+  // costumam informar ~960 px de largura, o que deixaria tudo grande demais.
+  // Ajuste manual opcional pela URL: /tv?escala=0.9 (menor) ou ?escala=1.1 (maior).
   useLayoutEffect(() => {
     const ajustar = () => {
       const el = raiz.current;
       if (!el) return;
       el.style.zoom = '';
       el.style.minHeight = '';
-      if (window.innerWidth < 1000) return; // celular e tablet podem rolar normalmente
-      const z = Math.min(1, window.innerHeight / el.scrollHeight);
-      if (z < 0.995) {
-        const zoom = Math.max(0.7, z);
+      const w = window.innerWidth, h = window.innerHeight;
+      const toque = window.matchMedia('(pointer: coarse)').matches;
+      if (w < h || (toque && w < 1400) || w < 700) return; // celular e tablet rolam normalmente
+      const manual = Number(new URLSearchParams(window.location.search).get('escala')) || 1;
+      let zoom = (w / 1920) * manual;
+      // Reduz mais um pouco, se preciso, até a altura caber (cada redução alarga o layout).
+      for (let i = 0; i < 10; i++) {
         el.style.zoom = String(zoom);
-        el.style.minHeight = `${100 / zoom}vh`;
+        const altura = document.documentElement.scrollHeight; // altura real na tela
+        if (altura <= h + 1) break;
+        zoom *= (h / altura) * 0.99;
       }
+      el.style.minHeight = `${100 / zoom}vh`;
     };
     ajustar();
+    // Fontes e gráficos terminam de carregar depois e mudam a altura: reajusta.
+    const timers = [300, 1200, 3000].map((ms) => setTimeout(ajustar, ms));
+    document.fonts?.ready.then(ajustar);
     window.addEventListener('resize', ajustar);
-    return () => window.removeEventListener('resize', ajustar);
+    return () => {
+      timers.forEach(clearTimeout);
+      window.removeEventListener('resize', ajustar);
+    };
   }, [tela, dados]);
 
   // Busca dados novos periodicamente (refaz a página no servidor sem recarregar a tela).
