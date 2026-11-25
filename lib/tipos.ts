@@ -34,20 +34,31 @@ export type CapptaResumo = {
   tpvMesmoPeriodoMesAnterior: number;
 };
 
-export type StatusProjeto = 'No prazo' | 'Em risco' | 'Atrasado' | 'Aguardando cliente';
+export type StatusProjeto = 'No prazo' | 'Em andamento' | 'Atenção' | 'Atrasado';
+export type Impacto = 'Alto' | 'Médio' | 'Baixo';
 
+/** Projeto acompanhado pela equipe (lido de dados/projetos.json). Datas em AAAA-MM-DD. */
 export type Projeto = {
   projeto: string;
+  cliente: string;
+  descricao: string;
   status: StatusProjeto;
-  progresso: number;
-  inicio: string;
-  prazo: string;
-  horasRealizadas: number;
-  horasPrevistas: number;
-  pendenteCliente: boolean;
-  pendencia: string;
-  impacto: 'Alto' | 'Médio' | 'Baixo';
-  proximaEntrega: string;
+  /** Frase curta que explica o status, ex.: 'Marco 2 · 10 dias além do prazo de 15/11'. */
+  statusDetalhe: string;
+  etapasConcluidas: number;
+  etapasTotal: number;
+  /** Como o projeto chama as etapas: 'etapas', 'marcos'... */
+  rotuloEtapas: string;
+  etapaAtual: string;
+  proximoMarco: { nome: string; data: string };
+  entregaFinal: { rotulo: string; data: string; texto: string };
+  riscoPrincipal: string;
+  destaque?: string;
+  /** Principal pendência que trava o prazo. prazo null = sem data. */
+  pendencia: { texto: string; comQuem: string; prazo: string | null; impacto: Impacto };
+  /** Data dos registros mais recentes da equipe usados na atualização. */
+  registrosAte: string;
+  fonte: string;
 };
 
 export type FinanceiroMes = {

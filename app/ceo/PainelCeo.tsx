@@ -128,8 +128,8 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
                 <div className="ceo-note">Meta: até R$ {n(METAS.cplQualificado)}</div>
               </Cartao>
               <Cartao cor="blue" icone="kanban" rotulo="Projetos">
-                <div className="ceo-big"><span className={cls(op.kpiProjetos.emRisco === 0)}>{n(op.kpiProjetos.emRisco)}</span><span className="ceo-unit">em risco</span></div>
-                <div className="ceo-note"><b>{n(op.kpiProjetos.aguardandoCliente)}</b> aguardando cliente de <b>{n(op.kpiProjetos.total)}</b> ativos</div>
+                <div className="ceo-big"><span className={cls(op.kpiProjetos.emAtencao === 0)}>{n(op.kpiProjetos.emAtencao)}</span><span className="ceo-unit">pedem atenção</span></div>
+                <div className="ceo-note"><b>{n(op.kpiProjetos.pendenciasVencidas)}</b> pendências vencidas · <b>{n(op.kpiProjetos.total)}</b> projetos ativos</div>
               </Cartao>
             </div>
           </section>
@@ -244,13 +244,13 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
               <h2 className="ceo-h3">Projetos de desenvolvimento</h2>
               <div className="ceo-tablewrap">
                 <table className="ceo-table">
-                  <thead><tr><th>Projeto</th><th>Situação</th><th className="num">Progresso (%)</th><th>Prazo</th><th className="num">Horas</th><th className="num">Previstas</th><th>Impacto</th><th>Pendente com cliente</th></tr></thead>
+                  <thead><tr><th>Projeto</th><th>Situação</th><th className="num">Etapas</th><th>Próximo marco</th><th>Entrega final</th><th>Aguarda</th><th>Pendência</th></tr></thead>
                   <tbody>
                     {op.projetos.map((p, i) => (
                       <tr key={p.projeto} style={atraso(i)}>
                         <td>{p.projeto}</td>
                         <td><span className="ceo-pill" style={{ color: COR_STATUS[p.status] }}>{p.status}</span></td>
-                        <td className="num">{n(p.progresso)}</td><td>{dataBR(p.prazo)}</td><td className="num">{n(p.horasRealizadas)}</td><td className="num">{n(p.horasPrevistas)}</td><td>{p.impacto}</td><td>{p.pendencia || '—'}</td>
+                        <td className="num">{n(p.etapasConcluidas)} de {n(p.etapasTotal)}</td><td>{p.proximoMarco.nome} · {dataBR(p.proximoMarco.data)}</td><td>{p.entregaFinal.rotulo}: {p.entregaFinal.texto}</td><td>{p.pendencia.comQuem}</td><td>{p.pendencia.texto}</td>
                       </tr>
                     ))}
                   </tbody>

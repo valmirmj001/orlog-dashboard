@@ -44,19 +44,21 @@ export function kpiCappta(dias: TpvDia[], r: CapptaResumo) {
 }
 export type KpiCappta = ReturnType<typeof kpiCappta>;
 
-export function kpiProjetos(projetos: Projeto[]) {
+export function kpiProjetos(projetos: Projeto[], hoje: string) {
+  const proximos = [...projetos].sort((x, y) => x.proximoMarco.data.localeCompare(y.proximoMarco.data));
   return {
     total: projetos.length,
-    emRisco: projetos.filter((p) => p.status === 'Em risco' || p.status === 'Atrasado').length,
-    aguardandoCliente: projetos.filter((p) => p.pendenteCliente).length,
-    horasRealizadas: soma(projetos, (p) => p.horasRealizadas),
+    emAtencao: projetos.filter((p) => p.status === 'Atenção' || p.status === 'Atrasado').length,
+    pendenciasAltas: projetos.filter((p) => p.pendencia.impacto === 'Alto').length,
+    pendenciasVencidas: projetos.filter((p) => p.pendencia.prazo && p.pendencia.prazo < hoje).length,
+    proximo: proximos.find((p) => p.proximoMarco.data >= hoje) ?? proximos[0],
   };
 }
 export type KpiProjetos = ReturnType<typeof kpiProjetos>;
 
 export type Alerta = { nivel: 'alto' | 'medio'; texto: string };
 
-export function alertas(m: KpiMarketing, crm: CrmResumo, cappta: CapptaResumo, kc: KpiCappta, projetos: Projeto[]): Alerta[] {
+export function alertas(m: KpiMarketing, crm: CrmResumo, cappta: CapptaResumo, kc: KpiCappta, projetos: Projeto[], hoje: string): Alerta[] {
   const lista: Alerta[] = [];
   const fmt = new Intl.NumberFormat('pt-BR');
   if (m.cplQualificado > METAS.cplQualificado)
@@ -66,8 +68,11 @@ export function alertas(m: KpiMarketing, crm: CrmResumo, cappta: CapptaResumo, k
   if (kc.pctMetaProporcional < 100)
     lista.push({ nivel: 'medio', texto: `TPV em ${kc.pctMetaProporcional.toLocaleString('pt-BR')}% da meta proporcional do mês` });
   for (const p of projetos) {
-    if (p.status === 'Em risco' || p.status === 'Atrasado') lista.push({ nivel: 'alto', texto: `Projeto ${p.projeto} ${p.status.toLowerCase()}` });
-    if (p.pendenteCliente) lista.push({ nivel: 'medio', texto: `Projeto ${p.projeto} aguardando cliente: ${p.pendencia}` });
+    if (p.status === 'Atenção' || p.status === 'Atrasado') lista.push({ nivel: 'alto', texto: `${p.projeto}: ${p.statusDetalhe}` });
+    if (p.pendencia.impacto === 'Alto') {
+      const prazo = !p.pendencia.prazo ? 'sem data' : p.pendencia.prazo < hoje ? 'vencido' : `até ${p.pendencia.prazo.slice(8, 10)}/${p.pendencia.prazo.slice(5, 7)}`;
+      lista.push({ nivel: p.pendencia.prazo && p.pendencia.prazo >= hoje ? 'medio' : 'alto', texto: `${p.projeto} aguarda ${p.pendencia.comQuem}: ${p.pendencia.texto} (${prazo})` });
+    }
   }
   return lista;
 }

@@ -7,7 +7,7 @@ import { buscarProjetos } from '@/lib/fontes/projetos';
 import * as ind from '@/lib/indicadores';
 
 export async function carregarOperacao() {
-  const [campanhas, leadsPorDia, funil, crm, tpvPorDia, cappta, projetos] = await Promise.all([
+  const [campanhas, leadsPorDia, funil, crm, tpvPorDia, cappta, proj] = await Promise.all([
     buscarCampanhas(),
     buscarLeadsPorDia(),
     buscarFunil(),
@@ -18,6 +18,9 @@ export async function carregarOperacao() {
   ]);
   const marketing = ind.kpiMarketing(campanhas);
   const kc = ind.kpiCappta(tpvPorDia, cappta);
+  const projetos = proj.projetos;
+  // Projetos usam a data real de hoje (fuso de São Paulo).
+  const hojeReal = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
   return {
     // Data de referência dos dados (último dia com TPV). Na integração real, use a data de hoje.
     hoje: tpvPorDia[tpvPorDia.length - 1]?.data ?? new Date().toISOString().slice(0, 10),
@@ -27,12 +30,14 @@ export async function carregarOperacao() {
     crm,
     tpvAcumulado: ind.tpvAcumulado(tpvPorDia),
     cappta,
+    hojeReal,
     projetos,
+    projetosAtualizadosEm: proj.atualizadoEm,
     marketing,
     kpiCappta: kc,
-    kpiProjetos: ind.kpiProjetos(projetos),
+    kpiProjetos: ind.kpiProjetos(projetos, hojeReal),
     novosEcsMes: cappta.novosEcsMes,
-    alertas: ind.alertas(marketing, crm, cappta, kc, projetos),
+    alertas: ind.alertas(marketing, crm, cappta, kc, projetos, hojeReal),
   };
 }
 export type DadosOperacao = Awaited<ReturnType<typeof carregarOperacao>>;

@@ -1,0 +1,59 @@
+{
+  "atualizadoEm": "2026-11-25",
+  "projetos": [
+    {
+      "projeto": "Verum Capital",
+      "cliente": "Grupo Verum",
+      "descricao": "Portal em que o cliente vê saldo e extrato das contas · integração Grafeno",
+      "status": "Atenção",
+      "statusDetalhe": "Entrada no ar entre 18/12 e 06/01",
+      "etapasConcluidas": 2,
+      "etapasTotal": 5,
+      "rotuloEtapas": "etapas",
+      "etapaAtual": "Dados da Grafeno",
+      "proximoMarco": { "nome": "Tela do cliente: contas, saldo e extrato", "data": "2026-11-27" },
+      "entregaFinal": { "rotulo": "Entrada no ar", "data": "2027-01-06", "texto": "18/12 a 06/01" },
+      "riscoPrincipal": "Integração real com a Grafeno sem data: depende do token de leitura e da conta de testes",
+      "destaque": "6 respostas do PO bloqueiam o desenvolvimento",
+      "pendencia": { "texto": "Token de leitura de saldo e extrato e conta de testes", "comQuem": "Grafeno", "prazo": null, "impacto": "Alto" },
+      "registrosAte": "2026-11-18",
+      "fonte": "https://claude.ai/artifact/US2iCeavrfrdetZpxyynbZ"
+    },
+    {
+      "projeto": "IA Jurídico",
+      "cliente": "Grupo Verum",
+      "descricao": "Lê autos e contratos e mostra a folha de onde saiu cada informação",
+      "status": "Em andamento",
+      "statusDetalhe": "Fundação · plano 04/12",
+      "etapasConcluidas": 0,
+      "etapasTotal": 3,
+      "rotuloEtapas": "etapas do MVP",
+      "etapaAtual": "Fundação · 6 peças prontas e testadas",
+      "proximoMarco": { "nome": "Fundação", "data": "2026-12-04" },
+      "entregaFinal": { "rotulo": "MVP", "data": "2027-01-15", "texto": "15/01/27 pelo plano · equipe estima fim de jan a fev/27" },
+      "riscoPrincipal": "Disponibilidade da Izabela: faltam os 5 processos de teste e as respostas do jurídico",
+      "destaque": "0 de 5 processos de teste recebidos",
+      "pendencia": { "texto": "Enviar 5 processos de teste com o resultado das advogadas", "comQuem": "Izabela", "prazo": "2026-11-27", "impacto": "Alto" },
+      "registrosAte": "2026-11-19",
+      "fonte": "https://claude.ai/artifact/2yVacRkXVMruFdJnntkMsi"
+    },
+    {
+      "projeto": "IA Pericial",
+      "cliente": "Grupo Verum",
+      "descricao": "Automação de laudos periciais · Banco do Brasil e Itaú",
+      "status": "Atenção",
+      "statusDetalhe": "Marco 2 · 10 dias além do prazo de 15/11",
+      "etapasConcluidas": 1,
+      "etapasTotal": 5,
+      "rotuloEtapas": "marcos",
+      "etapaAtual": "Marco 2 · modelo validado pela perita",
+      "proximoMarco": { "nome": "Marco 3 · textos automáticos", "data": "2026-11-30" },
+      "entregaFinal": { "rotulo": "Marco 5 · empréstimos", "data": "2027-03-31", "texto": "1º tri/2027" },
+      "riscoPrincipal": "Marco 2 além do prazo e Marco 3 vence em 30/11; os marcos são sequenciais",
+      "destaque": "92% do tempo dos Marcos 2 e 3 foi espera pela perita",
+      "pendencia": { "texto": "Conferência final do modelo do parecer", "comQuem": "Brena", "prazo": "2026-11-15", "impacto": "Alto" },
+      "registrosAte": "2026-11-19",
+      "fonte": "https://claude.ai/artifact/2yVacRkXVMruFdJnntkMsi"
+    }
+  ]
+}

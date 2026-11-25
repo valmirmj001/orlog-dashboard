@@ -18,7 +18,16 @@ const TELAS: { id: 'geral' | 'comercial' | 'cappta' | 'projetos'; rotulo: string
   { id: 'projetos', rotulo: 'Projetos', icone: 'kanban' },
 ];
 
-export const COR_STATUS: Record<string, string> = { 'No prazo': '#4ade9a', 'Em risco': '#ff6b81', Atrasado: '#ff6b81', 'Aguardando cliente': '#fbbf4a' };
+export const COR_STATUS: Record<string, string> = { 'No prazo': '#4ade9a', 'Em andamento': '#8fc0ff', 'Atenção': '#fbbf4a', Atrasado: '#ff6b81' };
+
+/** "sem data", "vencida há 10 dias", "vence hoje", "até 27/11 · faltam 2 dias" */
+export function prazoPendencia(prazo: string | null, hoje: string) {
+  if (!prazo) return { texto: 'sem data', tom: 'bad' as const };
+  const dias = diasEntre(hoje, prazo);
+  if (dias < 0) return { texto: `venceu em ${diaMes(prazo)} · há ${-dias} ${-dias === 1 ? 'dia' : 'dias'}`, tom: 'bad' as const };
+  if (dias === 0) return { texto: 'vence hoje', tom: 'warn' as const };
+  return { texto: `até ${diaMes(prazo)} · ${dias === 1 ? 'falta 1 dia' : `faltam ${dias} dias`}`, tom: dias <= 3 ? ('warn' as const) : ('ok' as const) };
+}
 export const COR_ETAPA: Record<string, string> = { 'Em espera': '#fbbf4a', 'Em conversação': '#6aa6ff', Qualificados: '#4ade9a', 'Não qualificados': 'rgba(255,255,255,.35)', Recuperados: '#5ee0f2' };
 
 export function PainelTv({ dados }: { dados: DadosOperacao }) {
@@ -202,7 +211,7 @@ const tom = (ok: boolean, alerta = false) => (ok ? 'ok' : alerta ? 'warn' : 'bad
 function TelaGeral({ d }: { d: DadosOperacao }) {
   const m = d.marketing, k = d.kpiCappta, p = d.kpiProjetos;
   const cplOk = m.cplQualificado <= METAS.cplQualificado;
-  const entregas = [...d.projetos].sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 3);
+  const entregas = [...d.projetos].sort((a, b) => a.proximoMarco.data.localeCompare(b.proximoMarco.data)).slice(0, 3);
   return (
     <section className="gl-sec">
       <div className="gl-hello">
@@ -210,7 +219,7 @@ function TelaGeral({ d }: { d: DadosOperacao }) {
           <h1 className="gl-h1"><Saudacao nome="time Orlog" /></h1>
           <p className="gl-lede">
             O TPV está em <b className={k.pctMetaProporcional >= 100 ? 'gl-ok' : 'gl-warn'}>{n1(k.pctMetaProporcional)}</b>% da meta para hoje, o custo por lead qualificado está em R${' '}
-            <b className={cplOk ? 'gl-ok' : 'gl-bad'}>{n(m.cplQualificado)}</b> {cplOk ? '(dentro da meta)' : '(acima da meta)'} e <b className="gl-warn">{n(p.aguardandoCliente)}</b> projetos aguardam o cliente.
+            <b className={cplOk ? 'gl-ok' : 'gl-bad'}>{n(m.cplQualificado)}</b> {cplOk ? '(dentro da meta)' : '(acima da meta)'} e <b className="gl-warn">{n(p.emAtencao)}</b> de {n(p.total)} projetos pedem atenção.
           </p>
         </div>
         <Relogio />
@@ -256,17 +265,17 @@ function TelaGeral({ d }: { d: DadosOperacao }) {
           <BarrasLeads dados={d.leadsPorDia} preencher />
         </div>
         <div className="gl-card gl-glass">
-          <div className="gl-ch"><div><h3>Próximas entregas</h3><p>Projetos por prazo</p></div></div>
+          <div className="gl-ch"><div><h3>Próximas entregas</h3><p>Próximo marco de cada projeto</p></div></div>
           <div className="gl-tl">
             {entregas.map((e, i) => (
               <div className="gl-tl-row" key={e.projeto} style={atraso(i)}>
-                <div className="gl-tl-date">{diaMes(e.prazo)}</div>
+                <div className="gl-tl-date">{diaMes(e.proximoMarco.data)}</div>
                 <div className="gl-tl-card" style={{ ['--c' as string]: COR_STATUS[e.status] }}>
                   <b>{e.projeto}</b>
-                  <span>{e.proximaEntrega}</span>
+                  <span>{e.proximoMarco.nome}</span>
                   <div className="gl-chips">
                     <span className="gl-chip" style={{ color: COR_STATUS[e.status] }}>{e.status}</span>
-                    <span className="gl-chip">Impacto {e.impacto}</span>
+                    <span className="gl-chip">Aguarda {e.pendencia.comQuem}</span>
                   </div>
                 </div>
               </div>
@@ -353,30 +362,40 @@ function TelaCappta({ d }: { d: DadosOperacao }) {
   );
 }
 
-const ORDEM_STATUS: Record<string, number> = { 'Em risco': 0, Atrasado: 0, 'Aguardando cliente': 1, 'No prazo': 2 };
+const ORDEM_STATUS: Record<string, number> = { Atrasado: 0, 'Atenção': 1, 'Em andamento': 2, 'No prazo': 3 };
+const TINT_STATUS: Record<string, string> = { Atrasado: 't-bad', 'Atenção': 't-warn', 'Em andamento': 't-info', 'No prazo': 't-ok' };
 
 function TelaProjetos({ d }: { d: DadosOperacao }) {
   const p = d.kpiProjetos;
   return (
     <section className="gl-sec">
       <div className="gl-hello"><div><h2 className="gl-h1">Projetos de desenvolvimento</h2>
-        <div className="gl-h1-sub"><b>{n(p.total)}</b> em andamento · <b className="gl-bad">{n(p.emRisco)}</b> em risco · <b className="gl-warn">{n(p.aguardandoCliente)}</b> aguardando cliente · <b>{n(p.horasRealizadas)}</b> h apontadas</div></div></div>
+        <div className="gl-h1-sub"><b>{n(p.total)}</b> em andamento · <b className="gl-warn">{n(p.emAtencao)}</b> pedem atenção · <b className="gl-bad">{n(p.pendenciasVencidas)}</b> {p.pendenciasVencidas === 1 ? 'pendência vencida' : 'pendências vencidas'} · atualizado em {dataBR(d.projetosAtualizadosEm)}</div></div></div>
       <div className="gl-projects">
-        {[...d.projetos].sort((a, b) => (ORDEM_STATUS[a.status] ?? 3) - (ORDEM_STATUS[b.status] ?? 3)).map((pr, i) => {
-          const dias = diasEntre(d.hoje, pr.prazo);
-          const tint = pr.status === 'No prazo' ? 't-ok' : pr.status === 'Aguardando cliente' ? 't-warn' : 't-bad';
+        {[...d.projetos].sort((a, b) => (ORDEM_STATUS[a.status] ?? 9) - (ORDEM_STATUS[b.status] ?? 9)).map((pr, i) => {
+          const pct = pr.etapasTotal ? Math.round((pr.etapasConcluidas / pr.etapasTotal) * 100) : 0;
+          const dias = diasEntre(d.hojeReal, pr.proximoMarco.data);
+          const pend = prazoPendencia(pr.pendencia.prazo, d.hojeReal);
           return (
-            <div key={pr.projeto} className={`gl-proj ${tint}`} style={atraso(i)}>
-              <div className="gl-proj-top"><div className="gl-proj-name">{pr.projeto}</div><span className="gl-proj-st">{pr.status}</span></div>
-              <div className="gl-proj-pct">{n(pr.progresso)}<span className="gl-unit">% concluído</span></div>
-              <div className="gl-meter"><span className="gl-a-w" style={{ ...atraso(i + 3), width: `${pr.progresso}%` }} /></div>
-              <div className="gl-proj-meta">
-                <div>Prazo<b>{dataBR(pr.prazo)}</b><div>{dias >= 0 ? `faltam ${dias} dias` : `${-dias} dias de atraso`}</div></div>
-                <div>Horas (real / previsto)<b>{n(pr.horasRealizadas)} / {n(pr.horasPrevistas)} h</b></div>
-                <div>Impacto<b>{pr.impacto}</b></div>
-                <div>Próxima entrega<b>{pr.proximaEntrega}</b></div>
+            <div key={pr.projeto} className={`gl-proj ${TINT_STATUS[pr.status] ?? 't-info'}`} style={atraso(i)}>
+              <div className="gl-proj-top">
+                <div><div className="gl-proj-name">{pr.projeto}</div><div className="gl-proj-desc">{pr.descricao}</div></div>
+                <span className="gl-proj-st">{pr.status}</span>
               </div>
-              {pr.pendenteCliente && <div className="gl-proj-pend">⏳ Pendente com o cliente: <b>{pr.pendencia}</b></div>}
+              <div className="gl-proj-stline">{pr.statusDetalhe}</div>
+              <div className="gl-proj-pct">{n(pr.etapasConcluidas)}<span className="gl-unit">de {n(pr.etapasTotal)} {pr.rotuloEtapas} concluídas</span></div>
+              <div className="gl-meter"><span className="gl-a-w" style={{ ...atraso(i + 3), width: `${Math.max(pct, 2)}%` }} /></div>
+              <div className="gl-proj-meta">
+                <div>Agora<b>{pr.etapaAtual}</b></div>
+                <div>Próximo marco<b>{pr.proximoMarco.nome}</b><div>{diaMes(pr.proximoMarco.data)} · {dias > 0 ? `faltam ${dias} dias` : dias === 0 ? 'hoje' : `${-dias} dias atrás`}</div></div>
+                <div>{pr.entregaFinal.rotulo}<b>{pr.entregaFinal.texto}</b></div>
+                <div>Risco principal<b>{pr.riscoPrincipal}</b></div>
+              </div>
+              <div className="gl-proj-pend">
+                ⏳ Aguarda <b>{pr.pendencia.comQuem}</b>: {pr.pendencia.texto}
+                <span className={`gl-proj-prazo gl-${pend.tom}`}>{pend.texto}</span>
+              </div>
+              {pr.destaque && <div className="gl-proj-dest">{pr.destaque}</div>}
             </div>
           );
         })}
