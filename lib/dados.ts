@@ -4,10 +4,11 @@ import { buscarFunil, buscarResumoCrm } from '@/lib/fontes/crm';
 import { buscarAssinaturas, buscarCaixa, buscarFinanceiroMensal, buscarUnitEconomics } from '@/lib/fontes/financeiro';
 import { buscarCampanhas, buscarLeadsPorDia } from '@/lib/fontes/marketing';
 import { buscarProjetos } from '@/lib/fontes/projetos';
+import { buscarSuporte } from '@/lib/fontes/suporte';
 import * as ind from '@/lib/indicadores';
 
 export async function carregarOperacao() {
-  const [campanhas, leadsPorDia, funil, crm, tpvPorDia, cappta, proj] = await Promise.all([
+  const [campanhas, leadsPorDia, funil, crm, tpvPorDia, cappta, proj, suporte] = await Promise.all([
     buscarCampanhas(),
     buscarLeadsPorDia(),
     buscarFunil(),
@@ -15,6 +16,7 @@ export async function carregarOperacao() {
     buscarTpvPorDia(),
     buscarResumoCappta(),
     buscarProjetos(),
+    buscarSuporte(),
   ]);
   const marketing = ind.kpiMarketing(campanhas);
   const kc = ind.kpiCappta(tpvPorDia, cappta);
@@ -36,8 +38,9 @@ export async function carregarOperacao() {
     marketing,
     kpiCappta: kc,
     kpiProjetos: ind.kpiProjetos(projetos, hojeReal),
+    suporte,
     novosEcsMes: cappta.novosEcsMes,
-    alertas: ind.alertas(marketing, crm, cappta, kc, projetos, hojeReal),
+    alertas: [...ind.alertasSuporte(suporte), ...ind.alertas(marketing, crm, cappta, kc, projetos, hojeReal)],
   };
 }
 export type DadosOperacao = Awaited<ReturnType<typeof carregarOperacao>>;

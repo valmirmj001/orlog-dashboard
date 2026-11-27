@@ -111,3 +111,45 @@ export type UnitMes = {
   receitaMediaPorEc: number;
   churnMensalPct: number;
 };
+
+/* ---------- Suporte (atendimento por produto) ---------- */
+
+/**
+ * Produtos de pagamento assistido (Verum Capital, Repacta). Contagens do dia.
+ * Fluxo "suporte lança": cliente manda no grupo de WhatsApp → suporte lança no sistema →
+ * envia o print → cliente confirma → suporte paga e envia o comprovante.
+ * Fluxo "cliente lança": cliente lança no sistema e avisa no grupo → suporte só aprova.
+ */
+export type SuportePagamentos = {
+  produto: string;
+  /** Contratos/clientes ativos. null = ainda não informado. */
+  clientes: number | null;
+  suporteLanca: { recebidas: number; aguardandoLancamento: number; aguardandoCliente: number; pagas: number };
+  clienteLanca: { lancadas: number; aguardandoSuporte: number; pagas: number };
+  boletos: number;
+  pix: number;
+  /** Valor pago hoje (R$). */
+  valorPagoHoje: number;
+  /** Tempo médio do pedido no grupo até o comprovante (min). */
+  tempoMedioMin: number;
+  /** Há quanto tempo está parada a solicitação pendente mais antiga (min). */
+  maisAntigaMin: number;
+};
+
+/** Produtos de maquininha (Verum Pay e Whitelabel). */
+export type SuporteMaquininha = {
+  produto: string;
+  /** Estabelecimentos com conta ativa. */
+  clientes: number;
+  maquininhas: number;
+  tpvHoje: number;
+  tpvMes: number;
+  transacoesHoje: { credito: number; debito: number; pix: number };
+  atendimento: { emAtendimento: number; aguardandoCliente: number; resolvidosHoje: number; primeiraRespostaMin: number };
+  motivos: { motivo: string; qtd: number }[];
+  /** Só Whitelabel: empresas parceiras e as maiores por TPV do mês. */
+  parceiros?: number;
+  topParceiros?: { nome: string; tpvMes: number; clientes: number }[];
+};
+
+export type SuporteResumo = { pagamentos: SuportePagamentos[]; maquininhas: SuporteMaquininha[] };

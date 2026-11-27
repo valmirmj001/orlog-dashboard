@@ -1,6 +1,6 @@
 // Cálculo dos indicadores a partir dos dados brutos. Mesmas fórmulas do protótipo.
 import { METAS } from '@/lib/metas';
-import type { Assinatura, Caixa, Campanha, CapptaResumo, CrmResumo, FinanceiroMes, Projeto, TpvDia, UnitMes } from '@/lib/tipos';
+import type { Assinatura, Caixa, Campanha, CapptaResumo, CrmResumo, FinanceiroMes, Projeto, SuporteResumo, TpvDia, UnitMes } from '@/lib/tipos';
 
 const soma = <T,>(lista: T[], f: (x: T) => number) => lista.reduce((s, x) => s + f(x), 0);
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -73,6 +73,20 @@ export function alertas(m: KpiMarketing, crm: CrmResumo, cappta: CapptaResumo, k
       const prazo = !p.pendencia.prazo ? 'sem data' : p.pendencia.prazo < hoje ? 'vencido' : `até ${p.pendencia.prazo.slice(8, 10)}/${p.pendencia.prazo.slice(5, 7)}`;
       lista.push({ nivel: p.pendencia.prazo && p.pendencia.prazo >= hoje ? 'medio' : 'alto', texto: `${p.projeto} aguarda ${p.pendencia.comQuem}: ${p.pendencia.texto} (${prazo})` });
     }
+  }
+  return lista;
+}
+
+/** Pagamentos parados há mais de 1 hora e estabelecimentos aguardando o suporte. */
+export function alertasSuporte(s: SuporteResumo): Alerta[] {
+  const lista: Alerta[] = [];
+  for (const p of s.pagamentos) {
+    const aguardando = p.suporteLanca.aguardandoLancamento + p.clienteLanca.aguardandoSuporte;
+    if (aguardando > 0) lista.push({ nivel: 'medio', texto: `${p.produto}: ${aguardando} pagamentos aguardando o suporte (lançar ou aprovar)` });
+    if (p.maisAntigaMin >= 60) lista.push({ nivel: 'alto', texto: `${p.produto}: solicitação de pagamento parada há ${Math.floor(p.maisAntigaMin / 60)}h${String(p.maisAntigaMin % 60).padStart(2, '0')}` });
+  }
+  for (const m of s.maquininhas) {
+    if (m.atendimento.emAtendimento > 10) lista.push({ nivel: 'medio', texto: `${m.produto}: ${m.atendimento.emAtendimento} estabelecimentos em atendimento agora` });
   }
   return lista;
 }

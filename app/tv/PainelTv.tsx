@@ -4,18 +4,18 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Cena } from '@/components/Cena';
 import { atraso } from '@/components/escalas';
-import { Anel, BarrasH, BarrasLeads, LinhaTpv, Sparkline } from '@/components/Graficos';
+import { Anel, BarrasH, BarrasLeads, Sparkline } from '@/components/Graficos';
 import { Icone, type NomeIcone } from '@/components/Icone';
 import { Relogio, Saudacao } from '@/components/Relogio';
 import type { DadosOperacao } from '@/lib/dados';
-import type { Projeto, StatusEscopo } from '@/lib/tipos';
+import type { Projeto, StatusEscopo, SuporteMaquininha, SuportePagamentos } from '@/lib/tipos';
 import { dataBR, diaMes, diasEntre, n, n1, n2, sinal } from '@/lib/formato';
 import { ATUALIZAR_DADOS_MS, METAS, TEMPO_POR_TELA_MS } from '@/lib/metas';
 
-const TELAS: { id: 'geral' | 'comercial' | 'cappta' | 'projetos'; rotulo: string; icone: NomeIcone }[] = [
+const TELAS: { id: 'geral' | 'comercial' | 'suporte' | 'projetos'; rotulo: string; icone: NomeIcone }[] = [
   { id: 'geral', rotulo: 'Visão geral', icone: 'home' },
   { id: 'comercial', rotulo: 'Marketing', icone: 'megaphone' },
-  { id: 'cappta', rotulo: 'Cappta', icone: 'card' },
+  { id: 'suporte', rotulo: 'Suporte', icone: 'headset' },
   { id: 'projetos', rotulo: 'Projetos', icone: 'kanban' },
 ];
 
@@ -44,7 +44,7 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
   const [projeto, setProjeto] = useState<string | null>(null);
   const parado = pausado || projeto !== null;
 
-  // Abre na tela indicada no endereço (#comercial, #cappta, #projetos, #projetos/verum-capital).
+  // Abre na tela indicada no endereço (#comercial, #suporte, #projetos, #projetos/verum-capital).
   useEffect(() => {
     const [id, slug] = window.location.hash.slice(1).split('/');
     const i = TELAS.findIndex((t) => t.id === id);
@@ -205,7 +205,7 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
         <main className="gl-main">
           {atual === 'geral' && <TelaGeral key="geral" d={dados} />}
           {atual === 'comercial' && <TelaComercial key="comercial" d={dados} />}
-          {atual === 'cappta' && <TelaCappta key="cappta" d={dados} />}
+          {atual === 'suporte' && <TelaSuporte key="suporte" d={dados} />}
           {atual === 'projetos' && <TelaProjetos key="projetos" d={dados} aberto={projeto} abrir={abrirProjeto} />}
         </main>
       </div>
@@ -372,22 +372,113 @@ function TelaComercial({ d }: { d: DadosOperacao }) {
   );
 }
 
-function TelaCappta({ d }: { d: DadosOperacao }) {
-  const k = d.kpiCappta, c = d.cappta;
+/** 112 → "1h52"; 38 → "38 min" */
+const duracao = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}` : `${min} min`);
+/** 1842300 → "1,84 mi"; 486200 → "486 mil" */
+const reais = (v: number) => (v >= 1e6 ? `${n2(v / 1e6)} mi` : `${n(Math.round(v / 1e3))} mil`);
+
+function TelaSuporte({ d }: { d: DadosOperacao }) {
+  const s = d.suporte;
+  const aguardandoSuporte = s.pagamentos.reduce((t, p) => t + p.suporteLanca.aguardandoLancamento + p.clienteLanca.aguardandoSuporte, 0);
+  const aguardandoCliente = s.pagamentos.reduce((t, p) => t + p.suporteLanca.aguardandoCliente, 0);
+  const pagasHoje = s.pagamentos.reduce((t, p) => t + p.suporteLanca.pagas + p.clienteLanca.pagas, 0);
+  const valorHoje = s.pagamentos.reduce((t, p) => t + p.valorPagoHoje, 0);
+  const emAtendimento = s.maquininhas.reduce((t, m) => t + m.atendimento.emAtendimento, 0);
   return (
     <section className="gl-sec">
-      <div className="gl-hello"><div><h2 className="gl-h1">Subadquirência Cappta</h2><div className="gl-h1-sub">Estabelecimentos, volume transacionado e suporte</div></div></div>
+      <div className="gl-hello"><div><h2 className="gl-h1">Suporte</h2><div className="gl-h1-sub">Pagamentos e aprovações (Verum Capital e Repacta) e atendimento às maquininhas (Verum Pay e Whitelabel) · hoje</div></div></div>
       <div className="gl-row">
-        <Kpi cor="violet" icone="store" rotulo="ECs ativos"><div className="gl-kpi-val">{n(c.ecsAtivos)}</div><div className="gl-pill ok"><b>{sinal(c.novosEcsMes)}</b> novos no mês</div></Kpi>
-        <Kpi cor="cyan" icone="layers" rotulo="Whitelabels"><div className="gl-kpi-val">{n(c.whitelabels)}</div><div className="gl-pill ok"><b>{sinal(k.varWhitelabels)}</b> vs. mês anterior</div></Kpi>
-        <Kpi cor="green" icone="trend" rotulo="TPV vs. mesmo período do mês anterior"><div className="gl-kpi-val"><span className={k.varTpvPct >= 0 ? 'gl-ok' : 'gl-warn'}>{sinal(k.varTpvPct, n1)}</span><span className="gl-unit">%</span></div></Kpi>
-        <Kpi cor="rose" icone="headset" rotulo="Chamados em aberto"><div className="gl-kpi-val">{n(c.chamadosAbertos)}</div><div className="gl-pill warn"><b>{n(c.chamadosSlaRisco)}</b> perto do SLA</div></Kpi>
+        <Kpi cor="amber" icone="receipt" rotulo="Pagamentos aguardando o suporte"><div className="gl-kpi-val gl-warn">{n(aguardandoSuporte)}</div><div className="gl-pill">lançar ou aprovar</div></Kpi>
+        <Kpi cor="blue" icone="users" rotulo="Aguardando confirmação do cliente"><div className="gl-kpi-val">{n(aguardandoCliente)}</div><div className="gl-pill">print enviado no grupo</div></Kpi>
+        <Kpi cor="green" icone="dollar" rotulo="Pagamentos concluídos hoje"><div className="gl-kpi-val">{n(pagasHoje)}</div><div className="gl-pill ok">R$ <b>{reais(valorHoje)}</b> pagos</div></Kpi>
+        <Kpi cor="rose" icone="headset" rotulo="Estabelecimentos em atendimento"><div className="gl-kpi-val">{n(emAtendimento)}</div><div className="gl-pill">Verum Pay e Whitelabel</div></Kpi>
       </div>
-      <div className="gl-card gl-glass">
-        <div className="gl-ch"><div><h3>TPV acumulado no mês</h3><p>Realizado vs. meta de R$ {n(METAS.tpvMensal / 1e6)} mi</p></div></div>
-        <LinhaTpv dados={d.tpvAcumulado} metaMes={METAS.tpvMensal} diasMes={METAS.diasMes} />
+      <div className="gl-sp-grid">
+        {s.pagamentos.map((p, i) => <PainelPagamentos key={p.produto} p={p} i={i} />)}
+        {s.maquininhas.map((m, i) => <PainelMaquininha key={m.produto} m={m} i={i + 2} />)}
       </div>
     </section>
+  );
+}
+
+function Etapa({ v, rotulo, tom }: { v: number; rotulo: string; tom?: 'warn' | 'ok' | 'info' }) {
+  return <div className={`gl-sp-step ${tom ? `is-${tom}` : ''}`}><b>{n(v)}</b><span>{rotulo}</span></div>;
+}
+
+function PainelPagamentos({ p, i }: { p: SuportePagamentos; i: number }) {
+  const total = p.boletos + p.pix;
+  return (
+    <div className="gl-card gl-glass gl-sp-card" style={atraso(i)}>
+      <div className="gl-ch">
+        <div><h3>{p.produto}</h3><p>Solicitações de pagamento pelo grupo de WhatsApp</p></div>
+        <span className="gl-sp-chip">{p.clientes === null ? 'clientes: a informar' : <><b>{n(p.clientes)}</b> clientes</>}</span>
+      </div>
+      <div className="gl-sp-flow">
+        <div className="gl-sp-mode">Suporte lança</div>
+        <Etapa v={p.suporteLanca.recebidas} rotulo="pedidos no grupo" tom="info" />
+        <Etapa v={p.suporteLanca.aguardandoLancamento} rotulo="aguardando lançamento" tom="warn" />
+        <Etapa v={p.suporteLanca.aguardandoCliente} rotulo="aguardando o cliente confirmar" />
+        <Etapa v={p.suporteLanca.pagas} rotulo="pagos com comprovante" tom="ok" />
+        <div className="gl-sp-mode">Cliente lança</div>
+        <Etapa v={p.clienteLanca.lancadas} rotulo="lançados pelo cliente" tom="info" />
+        <Etapa v={p.clienteLanca.aguardandoSuporte} rotulo="aguardando aprovação do suporte" tom="warn" />
+        <div className="gl-sp-skip" aria-hidden="true">sem confirmação</div>
+        <Etapa v={p.clienteLanca.pagas} rotulo="aprovados e pagos" tom="ok" />
+      </div>
+      <div className="gl-sp-foot">
+        <div className="gl-sp-split">
+          <div className="gl-sp-bar"><span className="c-boleto" style={{ width: `${(p.boletos / total) * 100}%` }} /><span className="c-pix" style={{ width: `${(p.pix / total) * 100}%` }} /></div>
+          <div className="gl-sp-leg"><span className="c-boleto"><i />Boleto <b>{n(p.boletos)}</b></span><span className="c-pix"><i />Pix <b>{n(p.pix)}</b></span></div>
+        </div>
+        <div className="gl-sp-stat"><span>Pago hoje</span><b>R$ {reais(p.valorPagoHoje)}</b></div>
+        <div className="gl-sp-stat"><span>Pedido → comprovante</span><b>{duracao(p.tempoMedioMin)}</b></div>
+        <div className="gl-sp-stat"><span>Mais antigo parado</span><b className={p.maisAntigaMin >= 60 ? 'gl-bad' : 'gl-warn'}>{duracao(p.maisAntigaMin)}</b></div>
+      </div>
+    </div>
+  );
+}
+
+function PainelMaquininha({ m, i }: { m: SuporteMaquininha; i: number }) {
+  const t = m.transacoesHoje, total = t.credito + t.debito + t.pix;
+  const a = m.atendimento;
+  return (
+    <div className="gl-card gl-glass gl-sp-card" style={atraso(i)}>
+      <div className="gl-ch">
+        <div><h3>{m.produto}</h3><p>{m.parceiros ? 'Solução de maquininha com a marca de empresas parceiras' : 'Conta com maquininha para estabelecimentos'}</p></div>
+        <div className="gl-sp-chips">
+          {m.parceiros !== undefined && <span className="gl-sp-chip"><b>{n(m.parceiros)}</b> parceiros</span>}
+          <span className="gl-sp-chip"><b>{n(m.clientes)}</b> estabelecimentos</span>
+          <span className="gl-sp-chip"><b>{n(m.maquininhas)}</b> maquininhas</span>
+        </div>
+      </div>
+      <div className="gl-sp-maq">
+        <div>
+          <div className="gl-sp-tpv"><span className="gl-unit">R$</span>{reais(m.tpvHoje)}<small>transacionados hoje · R$ {reais(m.tpvMes)} no mês</small></div>
+          <div className="gl-sp-split">
+            <div className="gl-sp-bar"><span className="c-cred" style={{ width: `${(t.credito / total) * 100}%` }} /><span className="c-deb" style={{ width: `${(t.debito / total) * 100}%` }} /><span className="c-pix" style={{ width: `${(t.pix / total) * 100}%` }} /></div>
+            <div className="gl-sp-leg"><span className="c-cred"><i />Crédito <b>{n(t.credito)}</b></span><span className="c-deb"><i />Débito <b>{n(t.debito)}</b></span><span className="c-pix"><i />Pix <b>{n(t.pix)}</b></span></div>
+          </div>
+          {m.topParceiros ? (
+            <ul className="gl-sp-list">
+              {m.topParceiros.map((tp) => <li key={tp.nome}><span>{tp.nome} <em>{n(tp.clientes)} ECs</em></span><b>R$ {reais(tp.tpvMes)}</b></li>)}
+            </ul>
+          ) : (
+            <div className="gl-sp-stat gl-sp-ticket"><span>Ticket médio hoje</span><b>R$ {n2(m.tpvHoje / total)}</b></div>
+          )}
+        </div>
+        <div>
+          <div className="gl-sp-att">
+            <div><b className="gl-warn">{n(a.emAtendimento)}</b><span>em atendimento</span></div>
+            <div><b>{n(a.aguardandoCliente)}</b><span>aguardando {m.parceiros ? 'o parceiro' : 'o estabelecimento'}</span></div>
+            <div><b className="gl-ok">{n(a.resolvidosHoje)}</b><span>resolvidos hoje</span></div>
+            <div><b>{n(a.primeiraRespostaMin)} min</b><span>1ª resposta</span></div>
+          </div>
+          <ul className="gl-sp-list gl-sp-mot">
+            {m.motivos.map((x) => <li key={x.motivo}><span>{x.motivo}</span><b>{n(x.qtd)}</b></li>)}
+          </ul>
+        </div>
+      </div>
+    </div>
   );
 }
 
