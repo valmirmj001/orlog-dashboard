@@ -8,14 +8,16 @@ import { Anel, BarrasH, BarrasLeads, LinhaTpv, Sparkline } from '@/components/Gr
 import { Icone, type NomeIcone } from '@/components/Icone';
 import { Relogio, Saudacao } from '@/components/Relogio';
 import type { DadosOperacao } from '@/lib/dados';
+import type { StatusEscopo } from '@/lib/tipos';
 import { dataBR, diaMes, diasEntre, n, n1, n2, sinal } from '@/lib/formato';
 import { ATUALIZAR_DADOS_MS, METAS, TEMPO_POR_TELA_MS } from '@/lib/metas';
 
-const TELAS: { id: 'geral' | 'comercial' | 'cappta' | 'projetos'; rotulo: string; icone: NomeIcone }[] = [
+const TODAS_TELAS: { id: 'geral' | 'comercial' | 'cappta' | 'projetos' | 'escopo'; rotulo: string; icone: NomeIcone }[] = [
   { id: 'geral', rotulo: 'Visão geral', icone: 'home' },
   { id: 'comercial', rotulo: 'Marketing', icone: 'megaphone' },
   { id: 'cappta', rotulo: 'Cappta', icone: 'card' },
   { id: 'projetos', rotulo: 'Projetos', icone: 'kanban' },
+  { id: 'escopo', rotulo: 'Escopo', icone: 'layers' },
 ];
 
 export const COR_STATUS: Record<string, string> = { 'No prazo': '#4ade9a', 'Em andamento': '#8fc0ff', 'Atenção': '#fbbf4a', Atrasado: '#ff6b81' };
@@ -39,6 +41,9 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
   const barra = useRef<HTMLDivElement>(null);
   const raiz = useRef<HTMLDivElement>(null);
   const inicio = useRef(Date.now());
+  // A tela "Escopo" só entra no carrossel se algum projeto tiver o escopo detalhado.
+  const temEscopo = dados.projetos.some((p) => p.escopo?.length);
+  const TELAS = TODAS_TELAS.filter((t) => t.id !== 'escopo' || temEscopo);
 
   // Abre na tela indicada no endereço (#comercial, #cappta, #projetos).
   useEffect(() => {
@@ -55,7 +60,7 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
       if (!pausado && p >= 1) setTela((x) => (x + 1) % TELAS.length);
     }, 250);
     return () => clearInterval(t);
-  }, [tela, pausado]);
+  }, [tela, pausado, TELAS.length]);
 
   // Em TV e monitor, monta o painel como se a tela tivesse 1920 px de largura e
   // reduz o conjunto para caber inteiro, sem rolagem. Navegadores de TV (ex.: Fire TV)
@@ -138,7 +143,7 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
     history.replaceState(null, '', `#${TELAS[i].id}`);
   };
 
-  const atual = TELAS[tela].id;
+  const atual = (TELAS[tela] ?? TELAS[0]).id;
 
   return (
     <div className={modoTv ? 'gl is-tv' : 'gl'} id="tv" ref={raiz}>
@@ -182,6 +187,7 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
           {atual === 'comercial' && <TelaComercial key="comercial" d={dados} />}
           {atual === 'cappta' && <TelaCappta key="cappta" d={dados} />}
           {atual === 'projetos' && <TelaProjetos key="projetos" d={dados} />}
+          {atual === 'escopo' && <TelaEscopo key="escopo" d={dados} />}
         </main>
       </div>
 
@@ -405,6 +411,58 @@ function TelaProjetos({ d }: { d: DadosOperacao }) {
         })}
       </div>
     </section>
+  );
+}
+
+const ORDEM_ESCOPO: StatusEscopo[] = ['Entregue', 'Em andamento', 'Em aberto', 'A fazer'];
+const CLASSE_ESCOPO: Record<StatusEscopo, string> = { Entregue: 'ok', 'Em andamento': 'warn', 'Em aberto': 'bad', 'A fazer': 'todo' };
+
+function TelaEscopo({ d }: { d: DadosOperacao }) {
+  return (
+    <>
+      {d.projetos.filter((p) => p.escopo?.length).map((pr) => {
+        const itens = pr.escopo!;
+        const conta = (s: StatusEscopo) => itens.filter((x) => x.status === s).length;
+        return (
+          <section className="gl-sec" key={pr.projeto}>
+            <div className="gl-hello">
+              <div>
+                <h2 className="gl-h1">Escopo · {pr.projeto}</h2>
+                <div className="gl-h1-sub">
+                  {pr.escopoVigente && <>Escopo vigente: <b>{pr.escopoVigente}</b> · </>}
+                  {pr.entregaFinal.rotulo} <b>{pr.entregaFinal.texto}</b> · registros até {dataBR(pr.registrosAte)}
+                </div>
+              </div>
+            </div>
+            <div className="gl-card gl-glass gl-esc-sum">
+              <div className="gl-esc-big">{n(conta('Entregue'))}<span className="gl-unit">de {n(itens.length)} itens entregues</span></div>
+              <div className="gl-esc-bar" aria-hidden="true">
+                {itens.map((x, i) => <span key={i} className={`e-${CLASSE_ESCOPO[x.status]}`} />)}
+              </div>
+              <div className="gl-esc-leg">
+                {ORDEM_ESCOPO.filter((s) => conta(s)).map((s) => <span key={s} className={`e-${CLASSE_ESCOPO[s]}`}><i />{s} <b>{n(conta(s))}</b></span>)}
+              </div>
+            </div>
+            <div className="gl-esc-grid">
+              {itens.map((x, i) => (
+                <div key={x.item} className={`gl-esc-item gl-glass e-${CLASSE_ESCOPO[x.status]}`} style={atraso(i)}>
+                  <div className="gl-esc-top"><span className="gl-esc-n">{i + 1}</span><span className="gl-esc-st">{x.status}</span></div>
+                  <b>{x.item}</b>
+                  <p>{x.descricao}</p>
+                  <div className="gl-esc-q">{x.quando}</div>
+                </div>
+              ))}
+            </div>
+            {!!pr.foraEscopo?.length && (
+              <div className="gl-card gl-glass gl-esc-fora">
+                <span className="gl-esc-fora-t">Fora do escopo por ora</span>
+                {pr.foraEscopo.map((f) => <span key={f.item} className="gl-chip">{f.item} <i>· {f.quando}</i></span>)}
+              </div>
+            )}
+          </section>
+        );
+      })}
+    </>
   );
 }
 

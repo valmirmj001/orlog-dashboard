@@ -1,23 +1,44 @@
 {
-  "atualizadoEm": "2026-11-25",
+  "atualizadoEm": "2026-11-27",
   "projetos": [
     {
       "projeto": "Verum Capital",
       "cliente": "Grupo Verum",
       "descricao": "Portal em que o cliente vê saldo e extrato das contas · integração Grafeno",
       "status": "Atenção",
-      "statusDetalhe": "Entrada no ar entre 18/12 e 06/01",
+      "statusDetalhe": "Entrada no ar entre 09/12 e 16/12",
       "etapasConcluidas": 2,
       "etapasTotal": 5,
       "rotuloEtapas": "etapas",
-      "etapaAtual": "Dados da Grafeno",
-      "proximoMarco": { "nome": "Tela do cliente: contas, saldo e extrato", "data": "2026-11-27" },
-      "entregaFinal": { "rotulo": "Entrada no ar", "data": "2027-01-06", "texto": "18/12 a 06/01" },
-      "riscoPrincipal": "Integração real com a Grafeno sem data: depende do token de leitura e da conta de testes",
-      "destaque": "6 respostas do PO bloqueiam o desenvolvimento",
+      "etapaAtual": "Dados da Grafeno e telas do cliente",
+      "proximoMarco": { "nome": "Envio de e-mail pelo SendGrid", "data": "2026-12-04" },
+      "entregaFinal": { "rotulo": "Entrada no ar", "data": "2026-12-16", "texto": "09/12 a 16/12" },
+      "riscoPrincipal": "Integração com a Grafeno sem validação real: depende do token e da conta de testes",
+      "destaque": "8 de 12 itens do escopo entregues · 3 dúvidas abertas com o PO",
       "pendencia": { "texto": "Token de leitura de saldo e extrato e conta de testes", "comQuem": "Grafeno", "prazo": null, "impacto": "Alto" },
-      "registrosAte": "2026-11-18",
-      "fonte": "https://claude.ai/artifact/US2iCeavrfrdetZpxyynbZ"
+      "registrosAte": "2026-11-27",
+      "fonte": "https://claude.ai/artifact/US2iCeavrfrdetZpxyynbZ",
+      "escopoVigente": "Login do cliente com saldo e extrato",
+      "escopo": [
+        { "item": "Base técnica e publicação automática", "status": "Entregue", "descricao": "Estrutura, verificação automática e publicação em produção.", "quando": "15 a 16/10" },
+        { "item": "Acesso seguro", "status": "Entregue", "descricao": "Login, sessão, segundo fator, convite e recuperação de senha, com auditoria.", "quando": "23/10" },
+        { "item": "Telas de acesso", "status": "Entregue", "descricao": "Login, aceite de convite e recuperação de senha.", "quando": "23/10" },
+        { "item": "Dados da Grafeno", "status": "Em andamento", "descricao": "Código pronto e testado. Falta validar com dados reais (token e conta de testes).", "quando": "depende da Grafeno" },
+        { "item": "Tela do cliente: contas, saldo e extrato", "status": "Entregue", "descricao": "Lista de contas com filtros e página da conta com saldos e extrato por período.", "quando": "18 e 19/11" },
+        { "item": "Segurança da sessão", "status": "Entregue", "descricao": "Proteção contra sites de terceiros, script injetado e IP real do cliente.", "quando": "19/11" },
+        { "item": "Decisões do PO já aplicadas", "status": "Entregue", "descricao": "CPF obrigatório no convite e cliente vendo só as contas do banco 310.", "quando": "25/11" },
+        { "item": "Exportação do extrato", "status": "Entregue", "descricao": "PDF, Excel e OFX com o período escolhido. Layout do PDF aguarda o PO.", "quando": "26/11" },
+        { "item": "Envio de e-mail pelo SendGrid", "status": "Em andamento", "descricao": "Código pronto e testado. Falta a chave de API, o remetente verificado e o teste real.", "quando": "depende do PO" },
+        { "item": "Telas de conta e segundo fator", "status": "Entregue", "descricao": "\"Minha conta\": dados de acesso, dispositivos conectados e códigos de recuperação.", "quando": "27/11" },
+        { "item": "Quem emite o convite", "status": "Em aberto", "descricao": "Sem o master, falta definir quem cria os convites e como o usuário se liga às contas.", "quando": "depende do PO" },
+        { "item": "Entrada no ar", "status": "A fazer", "descricao": "Agendamento do sincronismo, cadastro de clientes e contas, homologação com o PO.", "quando": "última etapa" }
+      ],
+      "foraEscopo": [
+        { "item": "Perfis de master, aprovador e operador", "quando": "decisão do PO" },
+        { "item": "Beneficiários, transferências (Pix, TED e TEF) e aprovações", "quando": "fases 2 e 3" },
+        { "item": "Mensalidade, avisos no WhatsApp e painel de operação", "quando": "fase 4" },
+        { "item": "Abertura de contas e contratos (onboarding, CCB)", "quando": "fase 5" }
+      ]
     },
     {
       "projeto": "IA Jurídico",
