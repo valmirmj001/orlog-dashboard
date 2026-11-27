@@ -22,7 +22,7 @@ button { font-family: inherit; }
 .gl { --gl-fg: #f5f7fb; --gl-muted: rgba(240,244,252,.62); --gl-dim: rgba(240,244,252,.40);
   --gl-glass: rgba(255,255,255,.085); --gl-glass2: rgba(255,255,255,.14); --gl-line: rgba(255,255,255,.16);
   --gl-ok: #4ade9a; --gl-warn: #fbbf4a; --gl-bad: #ff6b81; --gl-blue: #5b9bff; --gl-violet: #a78bfa; --gl-cyan: #5ee0f2;
-  position: relative; isolation: isolate; overflow-x: clip; color: var(--gl-fg);
+  position: relative; isolation: isolate; overflow: clip; color: var(--gl-fg);
   font-family: var(--font-anthropic-sans), "Poppins", system-ui, sans-serif; font-variant-numeric: tabular-nums;
   container-type: inline-size; min-height: 100vh; display: flex; flex-direction: column; background: #1b1714; }
 .gl * { box-sizing: border-box; }

@@ -78,6 +78,10 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
       if (altura <= h + 1) break;
       zoom *= (h / altura) * 0.99;
     }
+    // Trava de segurança: se algo fora do conteúdo crescer junto com a redução,
+    // nunca encolhe abaixo de 60% do tamanho inicial (evita o painel "minúsculo").
+    zoom = Math.max(zoom, zoomInicial * 0.6);
+    el.style.zoom = String(zoom);
     el.style.minHeight = `${100 / zoom}vh`;
     zoomAtual.current = zoom;
     const info = document.getElementById('tv-debug');
