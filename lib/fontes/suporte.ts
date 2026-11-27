@@ -8,6 +8,12 @@ export async function buscarSuporte(): Promise<SuporteResumo> {
 }
 
 const SUPORTE: SuporteResumo = {
+  // Equipe real; números fictícios (somam com os painéis de produto abaixo).
+  equipe: [
+    { nome: 'Lorrany', situacao: 'Em atendimento', pagamentos: 15, aprovacoes: 22, resolvidos: 14, emAberto: 10, primeiraRespostaMin: 5 },
+    { nome: 'Henrique', situacao: 'Em atendimento', pagamentos: 13, aprovacoes: 18, resolvidos: 22, emAberto: 13, primeiraRespostaMin: 7 },
+    { nome: 'Bryan', situacao: 'Disponível', pagamentos: 9, aprovacoes: 12, resolvidos: 22, emAberto: 12, primeiraRespostaMin: 9 },
+  ],
   pagamentos: [
     {
       produto: 'Verum Capital',

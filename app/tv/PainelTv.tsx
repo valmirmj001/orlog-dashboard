@@ -8,7 +8,7 @@ import { Anel, BarrasH, BarrasLeads, Sparkline } from '@/components/Graficos';
 import { Icone, type NomeIcone } from '@/components/Icone';
 import { Relogio, Saudacao } from '@/components/Relogio';
 import type { DadosOperacao } from '@/lib/dados';
-import type { Projeto, StatusEscopo, SuporteMaquininha, SuportePagamentos } from '@/lib/tipos';
+import type { AtendenteSuporte, Projeto, StatusEscopo, SuporteMaquininha, SuportePagamentos } from '@/lib/tipos';
 import { dataBR, diaMes, diasEntre, n, n1, n2, sinal } from '@/lib/formato';
 import { ATUALIZAR_DADOS_MS, METAS, TEMPO_POR_TELA_MS } from '@/lib/metas';
 
@@ -384,20 +384,58 @@ function TelaSuporte({ d }: { d: DadosOperacao }) {
   const pagasHoje = s.pagamentos.reduce((t, p) => t + p.suporteLanca.pagas + p.clienteLanca.pagas, 0);
   const valorHoje = s.pagamentos.reduce((t, p) => t + p.valorPagoHoje, 0);
   const emAtendimento = s.maquininhas.reduce((t, m) => t + m.atendimento.emAtendimento, 0);
+  const volume = (a: AtendenteSuporte) => a.pagamentos + a.aprovacoes + a.resolvidos;
+  const totalTime = s.equipe.reduce((t, a) => t + volume(a), 0);
+  const maiorVolume = Math.max(1, ...s.equipe.map(volume));
   return (
     <section className="gl-sec">
       <div className="gl-hello"><div><h2 className="gl-h1">Suporte</h2><div className="gl-h1-sub">Pagamentos e aprovações (Verum Capital e Repacta) e atendimento às maquininhas (Verum Pay e Whitelabel) · hoje</div></div></div>
-      <div className="gl-row">
-        <Kpi cor="amber" icone="receipt" rotulo="Pagamentos aguardando o suporte"><div className="gl-kpi-val gl-warn">{n(aguardandoSuporte)}</div><div className="gl-pill">lançar ou aprovar</div></Kpi>
-        <Kpi cor="blue" icone="users" rotulo="Aguardando confirmação do cliente"><div className="gl-kpi-val">{n(aguardandoCliente)}</div><div className="gl-pill">print enviado no grupo</div></Kpi>
-        <Kpi cor="green" icone="dollar" rotulo="Pagamentos concluídos hoje"><div className="gl-kpi-val">{n(pagasHoje)}</div><div className="gl-pill ok">R$ <b>{reais(valorHoje)}</b> pagos</div></Kpi>
-        <Kpi cor="rose" icone="headset" rotulo="Estabelecimentos em atendimento"><div className="gl-kpi-val">{n(emAtendimento)}</div><div className="gl-pill">Verum Pay e Whitelabel</div></Kpi>
+      <div className="gl-sp-team">
+        {s.equipe.map((a, i) => <CartaoAtendente key={a.nome} a={a} i={i} maior={maiorVolume} />)}
+        <div className="gl-card gl-glass gl-sp-tot" style={atraso(3)}>
+          <div className="gl-sp-tot-t">Equipe hoje</div>
+          <div className="gl-sp-tot-g">
+            <div><b>{n(totalTime)}</b><span>atendimentos</span></div>
+            <div><b className="gl-ok">{n(pagasHoje)}</b><span>pagamentos concluídos · R$ {reais(valorHoje)}</span></div>
+            <div><b className="gl-warn">{n(aguardandoSuporte)}</b><span>aguardando o suporte lançar ou aprovar</span></div>
+            <div><b>{n(aguardandoCliente)}</b><span>aguardando o cliente confirmar</span></div>
+            <div><b>{n(emAtendimento)}</b><span>estabelecimentos em atendimento</span></div>
+          </div>
+        </div>
       </div>
       <div className="gl-sp-grid">
         {s.pagamentos.map((p, i) => <PainelPagamentos key={p.produto} p={p} i={i} />)}
         {s.maquininhas.map((m, i) => <PainelMaquininha key={m.produto} m={m} i={i + 2} />)}
       </div>
     </section>
+  );
+}
+
+const COR_SITUACAO: Record<AtendenteSuporte['situacao'], string> = { 'Em atendimento': '#4ade9a', 'Disponível': '#8fc0ff', 'Em pausa': '#fbbf4a', Ausente: 'rgba(255,255,255,.4)' };
+const COR_AVATAR = ['linear-gradient(135deg,#f7a072,#e2557a)', 'linear-gradient(135deg,#6aa6ff,#7c5cff)', 'linear-gradient(135deg,#4ade9a,#1fa8a0)'];
+
+function CartaoAtendente({ a, i, maior }: { a: AtendenteSuporte; i: number; maior: number }) {
+  const total = a.pagamentos + a.aprovacoes + a.resolvidos;
+  return (
+    <div className="gl-card gl-glass gl-sp-ag" style={atraso(i)}>
+      <div className="gl-sp-ag-top">
+        <span className="gl-sp-av" style={{ background: COR_AVATAR[i % COR_AVATAR.length] }}>{a.nome.slice(0, 2).toUpperCase()}</span>
+        <div><b>{a.nome}</b><span style={{ color: COR_SITUACAO[a.situacao] }}><i style={{ background: COR_SITUACAO[a.situacao] }} />{a.situacao}</span></div>
+        <div className="gl-sp-ag-big"><b>{n(total)}</b><span>atendimentos hoje</span></div>
+      </div>
+      <div className="gl-sp-bar" title="Composição dos atendimentos" style={{ width: `${(total / maior) * 100}%` }}>
+        <span className="c-pag" style={{ width: `${(a.pagamentos / total) * 100}%` }} />
+        <span className="c-apr" style={{ width: `${(a.aprovacoes / total) * 100}%` }} />
+        <span className="c-res" style={{ width: `${(a.resolvidos / total) * 100}%` }} />
+      </div>
+      <div className="gl-sp-ag-g">
+        <div className="c-pag"><i /><b>{n(a.pagamentos)}</b><span>pagamentos</span></div>
+        <div className="c-apr"><i /><b>{n(a.aprovacoes)}</b><span>aprovações</span></div>
+        <div className="c-res"><i /><b>{n(a.resolvidos)}</b><span>maquininhas</span></div>
+        <div><b className={a.emAberto > 12 ? 'gl-warn' : ''}>{n(a.emAberto)}</b><span>em aberto</span></div>
+        <div><b className={a.primeiraRespostaMin > 8 ? 'gl-warn' : 'gl-ok'}>{n(a.primeiraRespostaMin)} min</b><span>1ª resposta</span></div>
+      </div>
+    </div>
   );
 }
 

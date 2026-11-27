@@ -152,4 +152,20 @@ export type SuporteMaquininha = {
   topParceiros?: { nome: string; tpvMes: number; clientes: number }[];
 };
 
-export type SuporteResumo = { pagamentos: SuportePagamentos[]; maquininhas: SuporteMaquininha[] };
+/** Uma pessoa da equipe de suporte. Contagens do dia. */
+export type AtendenteSuporte = {
+  nome: string;
+  situacao: 'Em atendimento' | 'Disponível' | 'Em pausa' | 'Ausente';
+  /** Pagamentos lançados e pagos por ela (fluxo "suporte lança"). */
+  pagamentos: number;
+  /** Lançamentos de clientes aprovados (fluxo "cliente lança"). */
+  aprovacoes: number;
+  /** Atendimentos de maquininha (Verum Pay e Whitelabel) resolvidos. */
+  resolvidos: number;
+  /** Solicitações e atendimentos ainda abertos com ela. */
+  emAberto: number;
+  /** Tempo médio da 1ª resposta no grupo/chat (min). */
+  primeiraRespostaMin: number;
+};
+
+export type SuporteResumo = { equipe: AtendenteSuporte[]; pagamentos: SuportePagamentos[]; maquininhas: SuporteMaquininha[] };
