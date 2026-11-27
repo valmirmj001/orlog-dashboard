@@ -59,9 +59,11 @@ export type Projeto = {
   /** Data dos registros mais recentes da equipe usados na atualização. */
   registrosAte: string;
   fonte: string;
+  /** Etapas ou marcos do projeto, na ordem do plano (aparecem no detalhe do projeto). */
+  etapas?: { nome: string; status: StatusEscopo; quando: string }[];
   /** Resumo do escopo vigente, ex.: 'Login do cliente com saldo e extrato'. */
   escopoVigente?: string;
-  /** Itens do escopo, na ordem da página da equipe. Projetos com escopo ganham a tela "Escopo". */
+  /** Itens do escopo atual, na ordem da página da equipe (aparecem no detalhe do projeto). */
   escopo?: ItemEscopo[];
   /** O que ficou fora do escopo por ora. */
   foraEscopo?: { item: string; quando: string }[];

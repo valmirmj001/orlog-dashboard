@@ -11,33 +11,144 @@
       "etapasTotal": 5,
       "rotuloEtapas": "etapas",
       "etapaAtual": "Dados da Grafeno e telas do cliente",
-      "proximoMarco": { "nome": "Envio de e-mail pelo SendGrid", "data": "2026-12-04" },
-      "entregaFinal": { "rotulo": "Entrada no ar", "data": "2026-12-16", "texto": "09/12 a 16/12" },
+      "proximoMarco": {
+        "nome": "Envio de e-mail pelo SendGrid",
+        "data": "2026-12-04"
+      },
+      "entregaFinal": {
+        "rotulo": "Entrada no ar",
+        "data": "2026-12-16",
+        "texto": "09/12 a 16/12"
+      },
       "riscoPrincipal": "Integração com a Grafeno sem validação real: depende do token e da conta de testes",
       "destaque": "8 de 12 itens do escopo entregues · 3 dúvidas abertas com o PO",
-      "pendencia": { "texto": "Token de leitura de saldo e extrato e conta de testes", "comQuem": "Grafeno", "prazo": null, "impacto": "Alto" },
+      "pendencia": {
+        "texto": "Token de leitura de saldo e extrato e conta de testes",
+        "comQuem": "Grafeno",
+        "prazo": null,
+        "impacto": "Alto"
+      },
       "registrosAte": "2026-11-27",
       "fonte": "https://claude.ai/artifact/US2iCeavrfrdetZpxyynbZ",
       "escopoVigente": "Login do cliente com saldo e extrato",
       "escopo": [
-        { "item": "Base técnica e publicação automática", "status": "Entregue", "descricao": "Estrutura, verificação automática e publicação em produção.", "quando": "15 a 16/10" },
-        { "item": "Acesso seguro", "status": "Entregue", "descricao": "Login, sessão, segundo fator, convite e recuperação de senha, com auditoria.", "quando": "23/10" },
-        { "item": "Telas de acesso", "status": "Entregue", "descricao": "Login, aceite de convite e recuperação de senha.", "quando": "23/10" },
-        { "item": "Dados da Grafeno", "status": "Em andamento", "descricao": "Código pronto e testado. Falta validar com dados reais (token e conta de testes).", "quando": "depende da Grafeno" },
-        { "item": "Tela do cliente: contas, saldo e extrato", "status": "Entregue", "descricao": "Lista de contas com filtros e página da conta com saldos e extrato por período.", "quando": "18 e 19/11" },
-        { "item": "Segurança da sessão", "status": "Entregue", "descricao": "Proteção contra sites de terceiros, script injetado e IP real do cliente.", "quando": "19/11" },
-        { "item": "Decisões do PO já aplicadas", "status": "Entregue", "descricao": "CPF obrigatório no convite e cliente vendo só as contas do banco 310.", "quando": "25/11" },
-        { "item": "Exportação do extrato", "status": "Entregue", "descricao": "PDF, Excel e OFX com o período escolhido. Layout do PDF aguarda o PO.", "quando": "26/11" },
-        { "item": "Envio de e-mail pelo SendGrid", "status": "Em andamento", "descricao": "Código pronto e testado. Falta a chave de API, o remetente verificado e o teste real.", "quando": "depende do PO" },
-        { "item": "Telas de conta e segundo fator", "status": "Entregue", "descricao": "\"Minha conta\": dados de acesso, dispositivos conectados e códigos de recuperação.", "quando": "27/11" },
-        { "item": "Quem emite o convite", "status": "Em aberto", "descricao": "Sem o master, falta definir quem cria os convites e como o usuário se liga às contas.", "quando": "depende do PO" },
-        { "item": "Entrada no ar", "status": "A fazer", "descricao": "Agendamento do sincronismo, cadastro de clientes e contas, homologação com o PO.", "quando": "última etapa" }
+        {
+          "item": "Base técnica e publicação automática",
+          "status": "Entregue",
+          "descricao": "Estrutura, verificação automática e publicação em produção.",
+          "quando": "15 a 16/10"
+        },
+        {
+          "item": "Acesso seguro",
+          "status": "Entregue",
+          "descricao": "Login, sessão, segundo fator, convite e recuperação de senha, com auditoria.",
+          "quando": "23/10"
+        },
+        {
+          "item": "Telas de acesso",
+          "status": "Entregue",
+          "descricao": "Login, aceite de convite e recuperação de senha.",
+          "quando": "23/10"
+        },
+        {
+          "item": "Dados da Grafeno",
+          "status": "Em andamento",
+          "descricao": "Código pronto e testado. Falta validar com dados reais (token e conta de testes).",
+          "quando": "depende da Grafeno"
+        },
+        {
+          "item": "Tela do cliente: contas, saldo e extrato",
+          "status": "Entregue",
+          "descricao": "Lista de contas com filtros e página da conta com saldos e extrato por período.",
+          "quando": "18 e 19/11"
+        },
+        {
+          "item": "Segurança da sessão",
+          "status": "Entregue",
+          "descricao": "Proteção contra sites de terceiros, script injetado e IP real do cliente.",
+          "quando": "19/11"
+        },
+        {
+          "item": "Decisões do PO já aplicadas",
+          "status": "Entregue",
+          "descricao": "CPF obrigatório no convite e cliente vendo só as contas do banco 310.",
+          "quando": "25/11"
+        },
+        {
+          "item": "Exportação do extrato",
+          "status": "Entregue",
+          "descricao": "PDF, Excel e OFX com o período escolhido. Layout do PDF aguarda o PO.",
+          "quando": "26/11"
+        },
+        {
+          "item": "Envio de e-mail pelo SendGrid",
+          "status": "Em andamento",
+          "descricao": "Código pronto e testado. Falta a chave de API, o remetente verificado e o teste real.",
+          "quando": "depende do PO"
+        },
+        {
+          "item": "Telas de conta e segundo fator",
+          "status": "Entregue",
+          "descricao": "\"Minha conta\": dados de acesso, dispositivos conectados e códigos de recuperação.",
+          "quando": "27/11"
+        },
+        {
+          "item": "Quem emite o convite",
+          "status": "Em aberto",
+          "descricao": "Sem o master, falta definir quem cria os convites e como o usuário se liga às contas.",
+          "quando": "depende do PO"
+        },
+        {
+          "item": "Entrada no ar",
+          "status": "A fazer",
+          "descricao": "Agendamento do sincronismo, cadastro de clientes e contas, homologação com o PO.",
+          "quando": "última etapa"
+        }
       ],
       "foraEscopo": [
-        { "item": "Perfis de master, aprovador e operador", "quando": "decisão do PO" },
-        { "item": "Beneficiários, transferências (Pix, TED e TEF) e aprovações", "quando": "fases 2 e 3" },
-        { "item": "Mensalidade, avisos no WhatsApp e painel de operação", "quando": "fase 4" },
-        { "item": "Abertura de contas e contratos (onboarding, CCB)", "quando": "fase 5" }
+        {
+          "item": "Perfis de master, aprovador e operador",
+          "quando": "decisão do PO"
+        },
+        {
+          "item": "Beneficiários, transferências (Pix, TED e TEF) e aprovações",
+          "quando": "fases 2 e 3"
+        },
+        {
+          "item": "Mensalidade, avisos no WhatsApp e painel de operação",
+          "quando": "fase 4"
+        },
+        {
+          "item": "Abertura de contas e contratos (onboarding, CCB)",
+          "quando": "fase 5"
+        }
+      ],
+      "etapas": [
+        {
+          "nome": "Base técnica",
+          "status": "Entregue",
+          "quando": "15 a 16/10"
+        },
+        {
+          "nome": "Acesso seguro",
+          "status": "Entregue",
+          "quando": "23/10"
+        },
+        {
+          "nome": "Dados da Grafeno",
+          "status": "Em andamento",
+          "quando": "depende da Grafeno"
+        },
+        {
+          "nome": "Telas do cliente",
+          "status": "Em andamento",
+          "quando": "falta e-mail e convite"
+        },
+        {
+          "nome": "Entrada no ar",
+          "status": "A fazer",
+          "quando": "09/12 a 16/12"
+        }
       ]
     },
     {
@@ -50,13 +161,121 @@
       "etapasTotal": 3,
       "rotuloEtapas": "etapas do MVP",
       "etapaAtual": "Fundação · 6 peças prontas e testadas",
-      "proximoMarco": { "nome": "Fundação", "data": "2026-12-04" },
-      "entregaFinal": { "rotulo": "MVP", "data": "2027-01-15", "texto": "15/01/27 pelo plano · equipe estima fim de jan a fev/27" },
+      "proximoMarco": {
+        "nome": "Fundação",
+        "data": "2026-12-04"
+      },
+      "entregaFinal": {
+        "rotulo": "MVP",
+        "data": "2027-01-15",
+        "texto": "15/01/27 pelo plano · equipe estima fim de jan a fev/27"
+      },
       "riscoPrincipal": "Disponibilidade da Izabela: faltam os 5 processos de teste e as respostas do jurídico",
       "destaque": "0 de 5 processos de teste recebidos",
-      "pendencia": { "texto": "Enviar 5 processos de teste com o resultado das advogadas", "comQuem": "Izabela", "prazo": "2026-11-27", "impacto": "Alto" },
+      "pendencia": {
+        "texto": "Enviar 5 processos de teste com o resultado das advogadas",
+        "comQuem": "Izabela",
+        "prazo": "2026-11-27",
+        "impacto": "Alto"
+      },
       "registrosAte": "2026-11-19",
-      "fonte": "https://claude.ai/artifact/2yVacRkXVMruFdJnntkMsi"
+      "fonte": "https://claude.ai/artifact/2yVacRkXVMruFdJnntkMsi",
+      "etapas": [
+        {
+          "nome": "Fundação",
+          "status": "Em andamento",
+          "quando": "16/11 a 04/12"
+        },
+        {
+          "nome": "Resumo estruturado",
+          "status": "A fazer",
+          "quando": "07 a 18/12"
+        },
+        {
+          "nome": "Conferência de exibição",
+          "status": "A fazer",
+          "quando": "04 a 15/01"
+        }
+      ],
+      "escopoVigente": "MVP: fundação, resumo do processo e conferência de exibição",
+      "escopo": [
+        {
+          "item": "Base do projeto e forma de trabalho",
+          "status": "Entregue",
+          "descricao": "Mesmo padrão do projeto de laudos, sem IA generativa por enquanto.",
+          "quando": "17/11"
+        },
+        {
+          "item": "Material de exemplo do jurídico (24 peças)",
+          "status": "Em andamento",
+          "descricao": "Estrutura analisada. Falta autorização de uso, autos completos e contratos escaneados.",
+          "quando": "recebido em 18/11"
+        },
+        {
+          "item": "Dicionário de pedidos da petição inicial",
+          "status": "Em aberto",
+          "descricao": "Rascunho pronto para revisão. Nada é programado antes da advogada de referência.",
+          "quando": "aguarda o jurídico"
+        },
+        {
+          "item": "Conexão com o CRM do escritório",
+          "status": "Em andamento",
+          "descricao": "Como o botão aparece na ficha do processo e como o resultado volta.",
+          "quando": "até 3 dias de trabalho"
+        },
+        {
+          "item": "Ferramenta que lê PDFs escaneados",
+          "status": "Em andamento",
+          "descricao": "Comparação por qualidade, custo e sigilo, com autos e contratos reais.",
+          "quando": "até 3 dias de trabalho"
+        },
+        {
+          "item": "Cinco processos de teste",
+          "status": "Em aberto",
+          "descricao": "Com o resultado das advogadas. Principal risco do cronograma.",
+          "quando": "jurídico · até 27/11"
+        },
+        {
+          "item": "Advogada de referência",
+          "status": "Em aberto",
+          "descricao": "Horário fixo na semana e resposta em até 1 dia útil.",
+          "quando": "jurídico · até 20/11"
+        },
+        {
+          "item": "Meta do resumo e agenda de 20/12 a 20/01",
+          "status": "Em aberto",
+          "descricao": "Cobertura que aprova a etapa 2 e quem valida a etapa 3 no recesso.",
+          "quando": "jurídico · até 27/11"
+        },
+        {
+          "item": "Ambiente na nuvem do módulo",
+          "status": "Em aberto",
+          "descricao": "Projeto, banco e armazenamento, preparados pelo Grupo Verum.",
+          "quando": "Grupo Verum · até 30/11"
+        },
+        {
+          "item": "Regras de sigilo",
+          "status": "Em aberto",
+          "descricao": "Retenção dos arquivos e responsável pela proteção de dados.",
+          "quando": "antes do 1º dado real"
+        },
+        {
+          "item": "Aviso ao cliente sobre o resumo",
+          "status": "Em aberto",
+          "descricao": "O resumo do MVP é estruturado: sem argumentos, pontos controvertidos e estratégia.",
+          "quando": "antes da demonstração"
+        }
+      ],
+      "foraEscopo": [
+        {
+          "item": "Argumentos, pontos controvertidos e sugestão de estratégia",
+          "quando": "depois do MVP"
+        },
+        {
+          "item": "Ficha do contrato, jurisprudência, réplica, sentença, recursos e demais entregas",
+          "quando": "jan a ago/2027"
+        }
+      ]
     },
     {
       "projeto": "IA Pericial",
@@ -68,13 +287,113 @@
       "etapasTotal": 5,
       "rotuloEtapas": "marcos",
       "etapaAtual": "Marco 2 · modelo validado pela perita",
-      "proximoMarco": { "nome": "Marco 3 · textos automáticos", "data": "2026-11-30" },
-      "entregaFinal": { "rotulo": "Marco 5 · empréstimos", "data": "2027-03-31", "texto": "1º tri/2027" },
+      "proximoMarco": {
+        "nome": "Marco 3 · textos automáticos",
+        "data": "2026-11-30"
+      },
+      "entregaFinal": {
+        "rotulo": "Marco 5 · empréstimos",
+        "data": "2027-03-31",
+        "texto": "1º tri/2027"
+      },
       "riscoPrincipal": "Marco 2 além do prazo e Marco 3 vence em 30/11; os marcos são sequenciais",
       "destaque": "92% do tempo dos Marcos 2 e 3 foi espera pela perita",
-      "pendencia": { "texto": "Conferência final do modelo do parecer", "comQuem": "Brena", "prazo": "2026-11-15", "impacto": "Alto" },
+      "pendencia": {
+        "texto": "Conferência final do modelo do parecer",
+        "comQuem": "Brena",
+        "prazo": "2026-11-15",
+        "impacto": "Alto"
+      },
       "registrosAte": "2026-11-19",
-      "fonte": "https://claude.ai/artifact/2yVacRkXVMruFdJnntkMsi"
+      "fonte": "https://claude.ai/artifact/2yVacRkXVMruFdJnntkMsi",
+      "etapas": [
+        {
+          "nome": "Marco 1 · parecer base",
+          "status": "Entregue",
+          "quando": "em uso desde 30/10"
+        },
+        {
+          "nome": "Marco 2 · modelo validado",
+          "status": "Em andamento",
+          "quando": "previsto 15/11"
+        },
+        {
+          "nome": "Marco 3 · textos automáticos",
+          "status": "Em andamento",
+          "quando": "previsto 30/11"
+        },
+        {
+          "nome": "Marco 4 · numeração e sumário",
+          "status": "Em andamento",
+          "quando": "meados de dez"
+        },
+        {
+          "nome": "Marco 5 · empréstimos",
+          "status": "A fazer",
+          "quando": "1º tri/2027"
+        }
+      ],
+      "escopoVigente": "Parecer técnico pericial automático · Banco do Brasil e Itaú",
+      "escopo": [
+        {
+          "item": "Parecer preenchido pelo sistema",
+          "status": "Entregue",
+          "descricao": "Capa, quadros, contratos e anexos, com o modelo limpo e padronizado.",
+          "quando": "30/10"
+        },
+        {
+          "item": "Documentos disponibilizados pelo cliente",
+          "status": "Entregue",
+          "descricao": "O perito marca os documentos e o parecer escolhe o texto do pacote de serviços.",
+          "quando": "entregue"
+        },
+        {
+          "item": "Taxas médias no anexo de taxas de mercado",
+          "status": "Entregue",
+          "descricao": "Revisado pela Brena em 09/11; ajustes visuais aguardam a conferência dela.",
+          "quando": "entregue"
+        },
+        {
+          "item": "Revisão da Brena sobre o modelo",
+          "status": "Em andamento",
+          "descricao": "106 comentários organizados; faltam 3 figuras e validar o modelo limpo.",
+          "quando": "previsto 15/11"
+        },
+        {
+          "item": "Ajustes dos testes de 09/11",
+          "status": "Em andamento",
+          "descricao": "Anexos e parecer entregues em 09/11; aguardam a conferência da Brena.",
+          "quando": "aguarda revisão"
+        },
+        {
+          "item": "Trechos que só aparecem em certos casos",
+          "status": "Em andamento",
+          "descricao": "Quase todos entregues; falta a revisão da Brena.",
+          "quando": "fim de nov"
+        },
+        {
+          "item": "Textos e campos simples do modelo",
+          "status": "Em andamento",
+          "descricao": "Valor por extenso, figuras e gráfico entregues; faltam 2 capturas de tela.",
+          "quando": "fim de nov"
+        },
+        {
+          "item": "Numeração automática e sumário",
+          "status": "Em andamento",
+          "descricao": "Figuras, tabelas e capítulos já se numeram; aguarda a conferência da Brena.",
+          "quando": "meados de dez"
+        }
+      ],
+      "foraEscopo": [
+        {
+          "item": "Análise de empréstimos, crédito rural e consignado",
+          "quando": "Marco 5 · 1º tri/2027"
+        },
+        {
+          "item": "Conta garantida para clientes empresa",
+          "quando": "próximo banco"
+        }
+      ]
     }
   ]
 }

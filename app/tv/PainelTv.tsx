@@ -8,16 +8,15 @@ import { Anel, BarrasH, BarrasLeads, LinhaTpv, Sparkline } from '@/components/Gr
 import { Icone, type NomeIcone } from '@/components/Icone';
 import { Relogio, Saudacao } from '@/components/Relogio';
 import type { DadosOperacao } from '@/lib/dados';
-import type { StatusEscopo } from '@/lib/tipos';
+import type { Projeto, StatusEscopo } from '@/lib/tipos';
 import { dataBR, diaMes, diasEntre, n, n1, n2, sinal } from '@/lib/formato';
 import { ATUALIZAR_DADOS_MS, METAS, TEMPO_POR_TELA_MS } from '@/lib/metas';
 
-const TODAS_TELAS: { id: 'geral' | 'comercial' | 'cappta' | 'projetos' | 'escopo'; rotulo: string; icone: NomeIcone }[] = [
+const TELAS: { id: 'geral' | 'comercial' | 'cappta' | 'projetos'; rotulo: string; icone: NomeIcone }[] = [
   { id: 'geral', rotulo: 'Visão geral', icone: 'home' },
   { id: 'comercial', rotulo: 'Marketing', icone: 'megaphone' },
   { id: 'cappta', rotulo: 'Cappta', icone: 'card' },
   { id: 'projetos', rotulo: 'Projetos', icone: 'kanban' },
-  { id: 'escopo', rotulo: 'Escopo', icone: 'layers' },
 ];
 
 export const COR_STATUS: Record<string, string> = { 'No prazo': '#4ade9a', 'Em andamento': '#8fc0ff', 'Atenção': '#fbbf4a', Atrasado: '#ff6b81' };
@@ -41,26 +40,30 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
   const barra = useRef<HTMLDivElement>(null);
   const raiz = useRef<HTMLDivElement>(null);
   const inicio = useRef(Date.now());
-  // A tela "Escopo" só entra no carrossel se algum projeto tiver o escopo detalhado.
-  const temEscopo = dados.projetos.some((p) => p.escopo?.length);
-  const TELAS = TODAS_TELAS.filter((t) => t.id !== 'escopo' || temEscopo);
+  // Projeto aberto no detalhe (tela Projetos). Com ele aberto, o carrossel fica parado.
+  const [projeto, setProjeto] = useState<string | null>(null);
+  const parado = pausado || projeto !== null;
 
-  // Abre na tela indicada no endereço (#comercial, #cappta, #projetos).
+  // Abre na tela indicada no endereço (#comercial, #cappta, #projetos, #projetos/verum-capital).
   useEffect(() => {
-    const i = TELAS.findIndex((t) => `#${t.id}` === window.location.hash);
+    const [id, slug] = window.location.hash.slice(1).split('/');
+    const i = TELAS.findIndex((t) => t.id === id);
     if (i > 0) setTela(i);
+    const p = slug && dados.projetos.find((x) => slugProjeto(x.projeto) === slug);
+    if (i === TELAS.findIndex((t) => t.id === 'projetos') && p) setProjeto(p.projeto);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Rotação das telas e barra de progresso.
   useEffect(() => {
     inicio.current = Date.now();
     const t = setInterval(() => {
-      const p = pausado ? 0 : Math.min(1, (Date.now() - inicio.current) / TEMPO_POR_TELA_MS);
+      const p = parado ? 0 : Math.min(1, (Date.now() - inicio.current) / TEMPO_POR_TELA_MS);
       if (barra.current) barra.current.style.transform = `scaleX(${p})`;
-      if (!pausado && p >= 1) setTela((x) => (x + 1) % TELAS.length);
+      if (!parado && p >= 1) setTela((x) => (x + 1) % TELAS.length);
     }, 250);
     return () => clearInterval(t);
-  }, [tela, pausado, TELAS.length]);
+  }, [tela, parado]);
 
   // Em TV e monitor, monta o painel como se a tela tivesse 1920 px de largura e
   // reduz o conjunto para caber inteiro, sem rolagem. Navegadores de TV (ex.: Fire TV)
@@ -71,6 +74,7 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
   // Na troca de tela ele só diminui, se a nova tela não couber, e isso acontece antes
   // do primeiro quadro. Assim nada é remontado no meio das animações.
   const zoomAtual = useRef(0); // 0 = sem redução (celular/tablet)
+  const zoomBase = useRef(0); // zoom de partida (largura da tela ÷ 1920)
   const [modoTv, setModoTv] = useState(false);
 
   const encaixar = (el: HTMLDivElement, zoomInicial: number) => {
@@ -109,9 +113,11 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
         el.style.zoom = '';
         el.style.minHeight = '';
         zoomAtual.current = 0;
+        zoomBase.current = 0;
         return;
       }
-      encaixar(el, (w / 1920) * (Number(q.get('escala')) || 1));
+      zoomBase.current = (w / 1920) * (Number(q.get('escala')) || 1);
+      encaixar(el, zoomBase.current);
     };
     recalcular();
     // Fontes terminam de carregar depois e mudam a altura: reajusta uma vez.
@@ -132,6 +138,15 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
     }
   }, [tela, dados]);
 
+  // Abrir, trocar ou fechar o detalhe de um projeto muda a altura do conteúdo:
+  // reencaixa a partir do zoom de partida, antes do primeiro quadro.
+  const primeiraVez = useRef(true);
+  useLayoutEffect(() => {
+    if (primeiraVez.current) { primeiraVez.current = false; return; }
+    const el = raiz.current;
+    if (el && zoomBase.current) encaixar(el, zoomBase.current);
+  }, [projeto]);
+
   // Busca dados novos periodicamente (refaz a página no servidor sem recarregar a tela).
   useEffect(() => {
     const t = setInterval(() => router.refresh(), ATUALIZAR_DADOS_MS);
@@ -140,10 +155,15 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
 
   const irPara = (i: number) => {
     setTela(i);
+    setProjeto(null);
     history.replaceState(null, '', `#${TELAS[i].id}`);
   };
+  const abrirProjeto = (nome: string | null) => {
+    setProjeto(nome);
+    history.replaceState(null, '', nome ? `#projetos/${slugProjeto(nome)}` : '#projetos');
+  };
 
-  const atual = (TELAS[tela] ?? TELAS[0]).id;
+  const atual = TELAS[tela].id;
 
   return (
     <div className={modoTv ? 'gl is-tv' : 'gl'} id="tv" ref={raiz}>
@@ -186,8 +206,7 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
           {atual === 'geral' && <TelaGeral key="geral" d={dados} />}
           {atual === 'comercial' && <TelaComercial key="comercial" d={dados} />}
           {atual === 'cappta' && <TelaCappta key="cappta" d={dados} />}
-          {atual === 'projetos' && <TelaProjetos key="projetos" d={dados} />}
-          {atual === 'escopo' && <TelaEscopo key="escopo" d={dados} />}
+          {atual === 'projetos' && <TelaProjetos key="projetos" d={dados} aberto={projeto} abrir={abrirProjeto} />}
         </main>
       </div>
 
@@ -375,19 +394,52 @@ function TelaCappta({ d }: { d: DadosOperacao }) {
 const ORDEM_STATUS: Record<string, number> = { Atrasado: 0, 'Atenção': 1, 'Em andamento': 2, 'No prazo': 3 };
 const TINT_STATUS: Record<string, string> = { Atrasado: 't-bad', 'Atenção': 't-warn', 'Em andamento': 't-info', 'No prazo': 't-ok' };
 
-function TelaProjetos({ d }: { d: DadosOperacao }) {
+export const slugProjeto = (nome: string) => nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+const faltam = (dias: number) => (dias > 1 ? `faltam ${dias} dias` : dias === 1 ? 'falta 1 dia' : dias === 0 ? 'hoje' : `${-dias} ${dias === -1 ? 'dia' : 'dias'} atrás`);
+
+/** Botões para escolher o projeto: "Todos" + um por projeto. */
+function SeletorProjetos({ projetos, aberto, abrir }: { projetos: Projeto[]; aberto: string | null; abrir: (p: string | null) => void }) {
+  return (
+    <nav className="gl-psel gl-glass" aria-label="Escolher projeto">
+      <button className={aberto === null ? 'is-on' : ''} aria-pressed={aberto === null} onClick={() => abrir(null)}>Todos</button>
+      {projetos.map((p) => (
+        <button key={p.projeto} className={aberto === p.projeto ? 'is-on' : ''} aria-pressed={aberto === p.projeto} onClick={() => abrir(p.projeto)}>
+          <i style={{ background: COR_STATUS[p.status] }} />{p.projeto}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function TelaProjetos({ d, aberto, abrir }: { d: DadosOperacao; aberto: string | null; abrir: (p: string | null) => void }) {
   const p = d.kpiProjetos;
+  const projetos = [...d.projetos].sort((a, b) => (ORDEM_STATUS[a.status] ?? 9) - (ORDEM_STATUS[b.status] ?? 9));
+  const sel = projetos.find((x) => x.projeto === aberto);
+
+  // Esc (ou o botão Voltar do controle) volta para a lista de projetos.
+  useEffect(() => {
+    if (!sel) return;
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'GoBack') { e.preventDefault(); abrir(null); } };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, [sel, abrir]);
+
+  if (sel) return <DetalheProjeto key={sel.projeto} pr={sel} d={d} seletor={<SeletorProjetos projetos={projetos} aberto={aberto} abrir={abrir} />} />;
+
   return (
     <section className="gl-sec">
       <div className="gl-hello"><div><h2 className="gl-h1">Projetos de desenvolvimento</h2>
-        <div className="gl-h1-sub"><b>{n(p.total)}</b> em andamento · <b className="gl-warn">{n(p.emAtencao)}</b> pedem atenção · <b className="gl-bad">{n(p.pendenciasVencidas)}</b> {p.pendenciasVencidas === 1 ? 'pendência vencida' : 'pendências vencidas'} · atualizado em {dataBR(d.projetosAtualizadosEm)}</div></div></div>
+        <div className="gl-h1-sub"><b>{n(p.total)}</b> em andamento · <b className="gl-warn">{n(p.emAtencao)}</b> pedem atenção · <b className="gl-bad">{n(p.pendenciasVencidas)}</b> {p.pendenciasVencidas === 1 ? 'pendência vencida' : 'pendências vencidas'} · atualizado em {dataBR(d.projetosAtualizadosEm)}</div></div>
+        <SeletorProjetos projetos={projetos} aberto={null} abrir={abrir} />
+      </div>
       <div className="gl-projects">
-        {[...d.projetos].sort((a, b) => (ORDEM_STATUS[a.status] ?? 9) - (ORDEM_STATUS[b.status] ?? 9)).map((pr, i) => {
+        {projetos.map((pr, i) => {
           const pct = pr.etapasTotal ? Math.round((pr.etapasConcluidas / pr.etapasTotal) * 100) : 0;
           const dias = diasEntre(d.hojeReal, pr.proximoMarco.data);
           const pend = prazoPendencia(pr.pendencia.prazo, d.hojeReal);
           return (
-            <div key={pr.projeto} className={`gl-proj ${TINT_STATUS[pr.status] ?? 't-info'}`} style={atraso(i)}>
+            <button type="button" key={pr.projeto} className={`gl-proj gl-proj-btn ${TINT_STATUS[pr.status] ?? 't-info'}`} style={atraso(i)} onClick={() => abrir(pr.projeto)} aria-label={`Abrir o projeto ${pr.projeto}`}>
               <div className="gl-proj-top">
                 <div><div className="gl-proj-name">{pr.projeto}</div><div className="gl-proj-desc">{pr.descricao}</div></div>
                 <span className="gl-proj-st">{pr.status}</span>
@@ -397,7 +449,7 @@ function TelaProjetos({ d }: { d: DadosOperacao }) {
               <div className="gl-meter"><span className="gl-a-w" style={{ ...atraso(i + 3), width: `${Math.max(pct, 2)}%` }} /></div>
               <div className="gl-proj-meta">
                 <div>Agora<b>{pr.etapaAtual}</b></div>
-                <div>Próximo marco<b>{pr.proximoMarco.nome}</b><div>{diaMes(pr.proximoMarco.data)} · {dias > 0 ? `faltam ${dias} dias` : dias === 0 ? 'hoje' : `${-dias} dias atrás`}</div></div>
+                <div>Próximo marco<b>{pr.proximoMarco.nome}</b><div>{diaMes(pr.proximoMarco.data)} · {faltam(dias)}</div></div>
                 <div>{pr.entregaFinal.rotulo}<b>{pr.entregaFinal.texto}</b></div>
                 <div>Risco principal<b>{pr.riscoPrincipal}</b></div>
               </div>
@@ -405,8 +457,11 @@ function TelaProjetos({ d }: { d: DadosOperacao }) {
                 ⏳ Aguarda <b>{pr.pendencia.comQuem}</b>: {pr.pendencia.texto}
                 <span className={`gl-proj-prazo gl-${pend.tom}`}>{pend.texto}</span>
               </div>
-              {pr.destaque && <div className="gl-proj-dest">{pr.destaque}</div>}
-            </div>
+              <div className="gl-proj-foot">
+                <span className="gl-proj-dest">{pr.destaque}</span>
+                <span className="gl-proj-ver">Ver projeto ›</span>
+              </div>
+            </button>
           );
         })}
       </div>
@@ -415,54 +470,98 @@ function TelaProjetos({ d }: { d: DadosOperacao }) {
 }
 
 const ORDEM_ESCOPO: StatusEscopo[] = ['Entregue', 'Em andamento', 'Em aberto', 'A fazer'];
-const CLASSE_ESCOPO: Record<StatusEscopo, string> = { Entregue: 'ok', 'Em andamento': 'warn', 'Em aberto': 'bad', 'A fazer': 'todo' };
+const CLASSE_ESCOPO: Record<StatusEscopo, string> = { Entregue: 'e-ok', 'Em andamento': 'e-warn', 'Em aberto': 'e-bad', 'A fazer': 'e-todo' };
 
-function TelaEscopo({ d }: { d: DadosOperacao }) {
+/** Resumo de um projeto: números principais, etapas, escopo, riscos e o que ficou de fora. */
+function DetalheProjeto({ pr, d, seletor }: { pr: Projeto; d: DadosOperacao; seletor: React.ReactNode }) {
+  const pct = pr.etapasTotal ? Math.round((pr.etapasConcluidas / pr.etapasTotal) * 100) : 0;
+  const dias = diasEntre(d.hojeReal, pr.proximoMarco.data);
+  const pend = prazoPendencia(pr.pendencia.prazo, d.hojeReal);
+  const cor = COR_STATUS[pr.status];
+  const itens = pr.escopo ?? [];
+  const conta = (s: StatusEscopo) => itens.filter((x) => x.status === s).length;
   return (
-    <>
-      {d.projetos.filter((p) => p.escopo?.length).map((pr) => {
-        const itens = pr.escopo!;
-        const conta = (s: StatusEscopo) => itens.filter((x) => x.status === s).length;
-        return (
-          <section className="gl-sec" key={pr.projeto}>
-            <div className="gl-hello">
-              <div>
-                <h2 className="gl-h1">Escopo · {pr.projeto}</h2>
-                <div className="gl-h1-sub">
-                  {pr.escopoVigente && <>Escopo vigente: <b>{pr.escopoVigente}</b> · </>}
-                  {pr.entregaFinal.rotulo} <b>{pr.entregaFinal.texto}</b> · registros até {dataBR(pr.registrosAte)}
-                </div>
-              </div>
+    <section className="gl-sec gl-pd">
+      <div className="gl-hello">
+        <div>
+          <h2 className="gl-h1">{pr.projeto} <span className="gl-pd-st" style={{ color: cor, borderColor: cor }}>{pr.status}</span></h2>
+          <div className="gl-h1-sub">{pr.descricao} · {pr.cliente} · registros até {dataBR(pr.registrosAte)}</div>
+        </div>
+        {seletor}
+      </div>
+
+      <div className="gl-row">
+        <div className="gl-card gl-glass">
+          <div className="gl-pd-l">Andamento</div>
+          <div className="gl-kpi-val">{n(pr.etapasConcluidas)}<span className="gl-unit">de {n(pr.etapasTotal)} {pr.rotuloEtapas}</span></div>
+          <div className="gl-meter"><span className="gl-a-w" style={{ ...atraso(3), width: `${Math.max(pct, 2)}%` }} /></div>
+          <div className="gl-pd-v" style={{ color: cor }}>{pr.statusDetalhe}</div>
+        </div>
+        <div className="gl-card gl-glass">
+          <div className="gl-pd-l">Próximo marco</div>
+          <div className="gl-pd-big">{pr.proximoMarco.nome}</div>
+          <div className="gl-pd-v">{diaMes(pr.proximoMarco.data)} · {faltam(dias)}</div>
+        </div>
+        <div className="gl-card gl-glass">
+          <div className="gl-pd-l">{pr.entregaFinal.rotulo}</div>
+          <div className="gl-pd-big">{pr.entregaFinal.texto}</div>
+          <div className="gl-pd-v">Agora: {pr.etapaAtual}</div>
+        </div>
+        <div className="gl-card gl-glass">
+          <div className="gl-pd-l">Aguarda {pr.pendencia.comQuem}</div>
+          <div className="gl-pd-big gl-pd-txt">{pr.pendencia.texto}</div>
+          <span className={`gl-proj-prazo gl-${pend.tom}`}>{pend.texto}</span>
+        </div>
+      </div>
+
+      {!!pr.etapas?.length && (
+        <div className="gl-card gl-glass gl-pd-etapas">
+          {pr.etapas.map((e, i) => (
+            <div key={e.nome} className={`gl-pd-etapa ${CLASSE_ESCOPO[e.status]}`} style={atraso(i)}>
+              <span className="gl-pd-dot">{e.status === 'Entregue' ? '✓' : i + 1}</span>
+              <div><b>{e.nome}</b><span>{e.status} · {e.quando}</span></div>
             </div>
-            <div className="gl-card gl-glass gl-esc-sum">
-              <div className="gl-esc-big">{n(conta('Entregue'))}<span className="gl-unit">de {n(itens.length)} itens entregues</span></div>
-              <div className="gl-esc-bar" aria-hidden="true">
-                {itens.map((x, i) => <span key={i} className={`e-${CLASSE_ESCOPO[x.status]}`} />)}
-              </div>
-              <div className="gl-esc-leg">
-                {ORDEM_ESCOPO.filter((s) => conta(s)).map((s) => <span key={s} className={`e-${CLASSE_ESCOPO[s]}`}><i />{s} <b>{n(conta(s))}</b></span>)}
-              </div>
+          ))}
+        </div>
+      )}
+
+      <div className="gl-pd-grid">
+        <div className="gl-card gl-glass gl-pd-esc">
+          <div className="gl-ch">
+            <div><h3>Escopo atual</h3><p>{pr.escopoVigente ?? 'Itens acompanhados pela equipe'}</p></div>
+            {!!itens.length && <span className="gl-pd-cnt"><b>{n(conta('Entregue'))}</b> de {n(itens.length)} entregues</span>}
+          </div>
+          {itens.length ? (
+            <>
+              <div className="gl-esc-bar" aria-hidden="true">{itens.map((x, i) => <span key={i} className={CLASSE_ESCOPO[x.status]} />)}</div>
+              <div className="gl-esc-leg">{ORDEM_ESCOPO.filter((s) => conta(s)).map((s) => <span key={s} className={CLASSE_ESCOPO[s]}><i />{s} <b>{n(conta(s))}</b></span>)}</div>
+              <ul className="gl-esc-list">
+                {itens.map((x) => (
+                  <li key={x.item} className={CLASSE_ESCOPO[x.status]}>
+                    <i />
+                    <div><b>{x.item}</b><span>{x.descricao}</span></div>
+                    <em>{x.quando}</em>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : <p className="gl-pd-vazio">A página da equipe ainda não lista os itens do escopo deste projeto.</p>}
+        </div>
+        <div className="gl-pd-side">
+          <div className="gl-card gl-glass">
+            <div className="gl-pd-l">Risco principal</div>
+            <div className="gl-pd-txt">{pr.riscoPrincipal}</div>
+            {pr.destaque && <><div className="gl-pd-l gl-pd-gap">Destaque</div><div className="gl-pd-txt gl-warn">{pr.destaque}</div></>}
+          </div>
+          {!!pr.foraEscopo?.length && (
+            <div className="gl-card gl-glass">
+              <div className="gl-pd-l">Fora do escopo por ora</div>
+              <ul className="gl-pd-fora">{pr.foraEscopo.map((f) => <li key={f.item}>{f.item}<span>{f.quando}</span></li>)}</ul>
             </div>
-            <div className="gl-esc-grid">
-              {itens.map((x, i) => (
-                <div key={x.item} className={`gl-esc-item gl-glass e-${CLASSE_ESCOPO[x.status]}`} style={atraso(i)}>
-                  <div className="gl-esc-top"><span className="gl-esc-n">{i + 1}</span><span className="gl-esc-st">{x.status}</span></div>
-                  <b>{x.item}</b>
-                  <p>{x.descricao}</p>
-                  <div className="gl-esc-q">{x.quando}</div>
-                </div>
-              ))}
-            </div>
-            {!!pr.foraEscopo?.length && (
-              <div className="gl-card gl-glass gl-esc-fora">
-                <span className="gl-esc-fora-t">Fora do escopo por ora</span>
-                {pr.foraEscopo.map((f) => <span key={f.item} className="gl-chip">{f.item} <i>· {f.quando}</i></span>)}
-              </div>
-            )}
-          </section>
-        );
-      })}
-    </>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }
 
