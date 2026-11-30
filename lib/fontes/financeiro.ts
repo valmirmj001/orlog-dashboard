@@ -173,16 +173,16 @@ const ASSINATURAS: Assinatura[] = [
     projetado: true,
   },
   {
-    // Google Workspace: cobrança de 30/11/2026 (out e set: R$ 294,00). O pagamento sai no início do mês seguinte.
+    // Google Workspace: R$ 490,00 por mês (valor informado). O pagamento sai no início do mês seguinte.
     ferramenta: 'Google Workspace',
     categoria: 'Produtividade',
     ciclo: 'Mensal (plano flexível)',
-    valorOriginal: 382.2,
+    valorOriginal: 490,
     moeda: 'BRL',
-    valorMensalBrl: 382.2,
+    valorMensalBrl: 490,
     proximaCobranca: '2026-12-01',
     area: 'Toda a empresa',
-    detalhe: 'Business Standard · plano flexível · nov R$ 382,20 (out e set R$ 294,00) · orlogsolucoes.com.br',
+    detalhe: 'Business Standard · plano flexível · orlogsolucoes.com.br',
     cartao: { bandeira: 'Mastercard', final: '1771', padrao: true, validade: '11/2033' },
   },
   {
