@@ -150,6 +150,10 @@ export function custosRecorrentes(lista: Assinatura[]) {
     ia: soma(lista.filter((a) => a.categoria === 'IA'), (a) => a.valorMensalBrl),
     infraestrutura: soma(lista.filter((a) => a.categoria === 'Infraestrutura'), (a) => a.valorMensalBrl),
     variavel: soma(lista.filter((a) => a.ciclo === 'Variável'), (a) => a.valorMensalBrl),
+    /** Próxima cobrança (a mais cedo) e quanto sai nela. */
+    proxima: [...lista].sort((x, y) => x.proximaCobranca.localeCompare(y.proximaCobranca))[0],
+    /** Cartões em uso, com o total mensal de cada um. */
+    cartoes: [...lista.reduce((m, a) => { if (a.cartao) { const k = a.cartao.bandeira + ' ' + a.cartao.final; const c = m.get(k) ?? { ...a.cartao, servicos: [] as string[], total: 0 }; c.servicos.push(a.ferramenta); c.total += a.valorMensalBrl; m.set(k, c); } return m; }, new Map<string, NonNullable<Assinatura['cartao']> & { servicos: string[]; total: number }>()).values()],
     porCategoria: agrupar((a) => a.categoria),
     porArea: agrupar((a) => a.area),
   };

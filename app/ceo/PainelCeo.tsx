@@ -166,10 +166,18 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
         {aba === 'custos' && (
           <section className="ceo-sec" key="custos">
             <div className="ceo-grid">
-              <Cartao cor="violet" icone="receipt" rotulo="Total mensal"><div className="ceo-big"><span className="ceo-unit">R$</span>{n(c.totalMensal)}</div><div className="ceo-note">≈ R$ <b>{n(c.totalAnual)}</b> por ano</div></Cartao>
-              <Cartao cor="blue" icone="layers" rotulo="IA (Claude e API)"><div className="ceo-big"><span className="ceo-unit">R$</span>{n(c.ia)}</div><div className="ceo-note">por mês</div></Cartao>
-              <Cartao cor="cyan" icone="card" rotulo="Infraestrutura (Vercel, AWS…)"><div className="ceo-big"><span className="ceo-unit">R$</span>{n(c.infraestrutura)}</div><div className="ceo-note">por mês</div></Cartao>
-              <Cartao cor="amber" icone="trend" rotulo="Custos variáveis por uso"><div className="ceo-big"><span className="ceo-unit">R$</span>{n(c.variavel)}</div><div className="ceo-note">mudam com o consumo do mês</div></Cartao>
+              <Cartao cor="violet" icone="receipt" rotulo="Total mensal"><div className="ceo-big"><span className="ceo-unit">R$</span>{n(c.totalMensal)}</div><div className="ceo-note"><b>{n(c.quantidade)}</b> assinaturas · ≈ R$ <b>{n(c.totalAnual)}</b> por ano</div></Cartao>
+              <Cartao cor="blue" icone="layers" rotulo="IA (Claude)"><div className="ceo-big"><span className="ceo-unit">R$</span>{n(c.ia)}</div><div className="ceo-note"><b>{n1(c.totalMensal ? (c.ia / c.totalMensal) * 100 : 0)}</b>% do total mensal</div></Cartao>
+              {c.proxima && (
+                <Cartao cor="amber" icone="calc" rotulo="Próxima cobrança">
+                  <div className="ceo-big">{dataBR(c.proxima.proximaCobranca).slice(0, 5)}</div>
+                  <div className="ceo-note">{c.proxima.ferramenta} · R$ <b>{valor(c.proxima.valorMensalBrl)}</b></div>
+                </Cartao>
+              )}
+              <Cartao cor="cyan" icone="card" rotulo="Cartões em uso">
+                <div className="ceo-big">{n(c.cartoes.length)}</div>
+                <div className="ceo-note">{c.cartoes.map((k) => <span key={k.final} className="ceo-tsub">{k.bandeira} •••• {k.final}: R$ <b>{valor(Math.round(k.total * 100) / 100)}</b>/mês · {k.servicos.join(', ')}</span>)}</div>
+              </Cartao>
             </div>
             {claude && (
               <div className="ceo-card ceo-claude">
@@ -192,11 +200,11 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
               </div>
             )}
             <div className="ceo-grid-2">
-              <div className="ceo-card"><h2 className="ceo-h3">Por categoria <small>R$ por mês</small></h2><BarrasH estilo="ceo" mostrarPct formato={(v) => `R$ ${n(v)}`} itens={c.porCategoria.map((x) => ({ ...x, cor: '#8fc0ff' }))} /></div>
-              <div className="ceo-card"><h2 className="ceo-h3">Por área responsável <small>R$ por mês</small></h2><BarrasH estilo="ceo" mostrarPct formato={(v) => `R$ ${n(v)}`} itens={c.porArea.map((x) => ({ ...x, cor: '#b69bff' }))} /></div>
+              <div className="ceo-card"><h2 className="ceo-h3">Por categoria <small>R$ por mês</small></h2><BarrasH estilo="ceo" mostrarPct formato={(v) => `R$ ${valor(v)}`} itens={c.porCategoria.map((x) => ({ ...x, cor: '#8fc0ff' }))} /></div>
+              <div className="ceo-card"><h2 className="ceo-h3">Por área responsável <small>R$ por mês</small></h2><BarrasH estilo="ceo" mostrarPct formato={(v) => `R$ ${valor(v)}`} itens={c.porArea.map((x) => ({ ...x, cor: '#b69bff' }))} /></div>
             </div>
             <div className="ceo-card">
-              <h2 className="ceo-h3">Todas as assinaturas <small>valores em moeda estrangeira convertidos para reais</small></h2>
+              <h2 className="ceo-h3">Assinaturas <small>somente as que já têm dados reais das faturas · as demais entram conforme forem informadas</small></h2>
               <div className="ceo-tablewrap">
                 <table className="ceo-table">
                   <thead><tr><th>Serviço</th><th>Categoria</th><th>Cobrança</th><th className="num">Valor original</th><th>Moeda</th><th className="num">R$ / mês</th><th>Próxima cobrança</th><th>Cartão</th><th>Área</th></tr></thead>

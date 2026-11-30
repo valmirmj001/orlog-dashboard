@@ -155,175 +155,49 @@ const CAIXA: Caixa = {
   "contasPagar30d": 236000
 };
 
+// Somente assinaturas reais, com os dados das faturas. Inclua as demais conforme chegarem.
 const ASSINATURAS: Assinatura[] = [
   {
-    "ferramenta": "Vercel Pro",
-    "categoria": "Infraestrutura",
-    "ciclo": "Mensal",
-    "valorOriginal": 100,
-    "moeda": "USD",
-    "valorMensalBrl": 540,
-    "proximaCobranca": "2026-12-01",
-    "area": "Desenvolvimento"
+    // Fatura da Anthropic: 22 × Team plan Standard a R$ 138,00 por mês.
+    ferramenta: 'Claude Team',
+    categoria: 'IA',
+    ciclo: 'Mensal',
+    valorOriginal: 3036,
+    moeda: 'BRL',
+    valorMensalBrl: 3036,
+    proximaCobranca: '2026-12-27',
+    area: 'Toda a empresa',
+    detalhe: '22 usuários × R$ 138,00 (plano Team Standard)',
+    periodo: '27/12/2026 a 27/01/2027',
+    cartao: { bandeira: 'Mastercard', final: '0886', padrao: true, validade: '10/2034' },
+    projetado: true,
   },
   {
-    "ferramenta": "Anthropic API (uso)",
-    "categoria": "IA",
-    "ciclo": "Variável",
-    "valorOriginal": 540,
-    "moeda": "USD",
-    "valorMensalBrl": 2916,
-    "proximaCobranca": "2026-12-01",
-    "area": "Desenvolvimento"
+    // Google Workspace: cobrança de 30/11/2026 (out e set: R$ 294,00). O pagamento sai no início do mês seguinte.
+    ferramenta: 'Google Workspace',
+    categoria: 'Produtividade',
+    ciclo: 'Mensal (plano flexível)',
+    valorOriginal: 382.2,
+    moeda: 'BRL',
+    valorMensalBrl: 382.2,
+    proximaCobranca: '2026-12-01',
+    area: 'Toda a empresa',
+    detalhe: 'Business Standard · plano flexível · nov R$ 382,20 (out e set R$ 294,00) · orlogsolucoes.com.br',
+    cartao: { bandeira: 'Mastercard', final: '1771', padrao: true, validade: '11/2033' },
   },
   {
-    // Valor real (fatura da Anthropic): 22 × Team plan Standard a R$ 138,00 por mês.
-    "ferramenta": "Claude Team",
-    "categoria": "IA",
-    "ciclo": "Mensal",
-    "valorOriginal": 3036,
-    "moeda": "BRL",
-    "valorMensalBrl": 3036,
-    "proximaCobranca": "2026-12-27",
-    "area": "Toda a empresa",
-    "detalhe": "22 usuários × R$ 138,00 (plano Team Standard)",
-    "periodo": "27/12/2026 a 27/01/2027",
-    "cartao": { "bandeira": "Mastercard", "final": "0886", "padrao": true, "validade": "10/2034" },
-    "projetado": true
+    // Painel da Cloudfy: plano Cloud Advanced, ativo desde 24/09/2026.
+    ferramenta: 'Cloudfy (n8n)',
+    categoria: 'Automação',
+    ciclo: 'Mensal',
+    valorOriginal: 83.19,
+    moeda: 'BRL',
+    valorMensalBrl: 83.19,
+    proximaCobranca: '2026-12-24',
+    area: 'Desenvolvimento',
+    detalhe: 'Cloud Advanced · ativa desde 24/09/2026 · ciclo atual 24/11 a 24/12',
+    cartao: { bandeira: 'Mastercard', final: '1771', padrao: false, validade: '11/2033' },
   },
-  {
-    "ferramenta": "Supabase Pro",
-    "categoria": "Infraestrutura",
-    "ciclo": "Mensal",
-    "valorOriginal": 25,
-    "moeda": "USD",
-    "valorMensalBrl": 135,
-    "proximaCobranca": "2026-12-03",
-    "area": "Desenvolvimento"
-  },
-  {
-    "ferramenta": "AWS",
-    "categoria": "Infraestrutura",
-    "ciclo": "Variável",
-    "valorOriginal": 620,
-    "moeda": "USD",
-    "valorMensalBrl": 3348,
-    "proximaCobranca": "2026-12-02",
-    "area": "Desenvolvimento"
-  },
-  {
-    "ferramenta": "GitHub Team",
-    "categoria": "Desenvolvimento",
-    "ciclo": "Mensal",
-    "valorOriginal": 48,
-    "moeda": "USD",
-    "valorMensalBrl": 259,
-    "proximaCobranca": "2026-12-10",
-    "area": "Desenvolvimento"
-  },
-  {
-    "ferramenta": "Google Workspace",
-    "categoria": "Produtividade",
-    "ciclo": "Mensal",
-    "valorOriginal": 1260,
-    "moeda": "BRL",
-    "valorMensalBrl": 1260,
-    "proximaCobranca": "2026-12-01",
-    "area": "Toda a empresa"
-  },
-  {
-    "ferramenta": "Figma Professional",
-    "categoria": "Design",
-    "ciclo": "Mensal",
-    "valorOriginal": 45,
-    "moeda": "USD",
-    "valorMensalBrl": 243,
-    "proximaCobranca": "2026-12-12",
-    "area": "Desenvolvimento"
-  },
-  {
-    "ferramenta": "ClickUp Business",
-    "categoria": "Gestão",
-    "ciclo": "Mensal",
-    "valorOriginal": 72,
-    "moeda": "USD",
-    "valorMensalBrl": 389,
-    "proximaCobranca": "2026-12-08",
-    "area": "Toda a empresa"
-  },
-  {
-    "ferramenta": "CRM (Kommo)",
-    "categoria": "Comercial",
-    "ciclo": "Mensal",
-    "valorOriginal": 1490,
-    "moeda": "BRL",
-    "valorMensalBrl": 1490,
-    "proximaCobranca": "2026-12-15",
-    "area": "Comercial"
-  },
-  {
-    "ferramenta": "WhatsApp Business API",
-    "categoria": "Comercial",
-    "ciclo": "Variável",
-    "valorOriginal": 980,
-    "moeda": "BRL",
-    "valorMensalBrl": 980,
-    "proximaCobranca": "2026-12-01",
-    "area": "Comercial"
-  },
-  {
-    // Valor real (painel da Cloudfy): plano Cloud Advanced, ativo desde 24/09/2026.
-    "ferramenta": "Cloudfy (n8n)",
-    "categoria": "Automação",
-    "ciclo": "Mensal",
-    "valorOriginal": 83.19,
-    "moeda": "BRL",
-    "valorMensalBrl": 83.19,
-    "proximaCobranca": "2026-12-24",
-    "area": "Desenvolvimento",
-    "detalhe": "Cloud Advanced · ativa desde 24/09/2026 · ciclo atual 24/11 a 24/12",
-    "cartao": { "bandeira": "Mastercard", "final": "1771", "padrao": false, "validade": "11/2033" }
-  },
-  {
-    "ferramenta": "Movidesk",
-    "categoria": "Suporte",
-    "ciclo": "Mensal",
-    "valorOriginal": 890,
-    "moeda": "BRL",
-    "valorMensalBrl": 890,
-    "proximaCobranca": "2026-12-10",
-    "area": "Suporte"
-  },
-  {
-    "ferramenta": "Canva Teams",
-    "categoria": "Marketing",
-    "ciclo": "Anual rateado",
-    "valorOriginal": 95,
-    "moeda": "BRL",
-    "valorMensalBrl": 95,
-    "proximaCobranca": "2027-03-01",
-    "area": "Marketing"
-  },
-  {
-    "ferramenta": "Domínios e certificados",
-    "categoria": "Infraestrutura",
-    "ciclo": "Anual rateado",
-    "valorOriginal": 120,
-    "moeda": "BRL",
-    "valorMensalBrl": 120,
-    "proximaCobranca": "2027-02-14",
-    "area": "Desenvolvimento"
-  },
-  {
-    "ferramenta": "Contabilidade",
-    "categoria": "Serviços",
-    "ciclo": "Mensal",
-    "valorOriginal": 2400,
-    "moeda": "BRL",
-    "valorMensalBrl": 2400,
-    "proximaCobranca": "2026-12-05",
-    "area": "Administrativo"
-  }
 ];
 
 const UNIT: UnitMes[] = [
