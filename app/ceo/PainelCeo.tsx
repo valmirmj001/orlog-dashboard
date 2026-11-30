@@ -5,7 +5,7 @@ import { sair } from '@/app/login/actions';
 import { COR_ETAPA, COR_STATUS } from '@/app/tv/PainelTv';
 import { Cena } from '@/components/Cena';
 import { atraso } from '@/components/escalas';
-import { BarrasConsumo, BarrasFinanceiro, BarrasH, LinhaCac } from '@/components/Graficos';
+import { BarrasConsumo, BarrasEmpilhadas, BarrasFinanceiro, BarrasH, LinhaCac } from '@/components/Graficos';
 import { Icone, type NomeIcone } from '@/components/Icone';
 import type { DadosCeo } from '@/lib/dados';
 import type { Assinatura } from '@/lib/tipos';
@@ -38,6 +38,7 @@ const cls = (ok: boolean, alerta = false) => (ok ? 'ceo-ok' : alerta ? 'ceo-warn
 
 export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) {
   const [aba, setAba] = useState('resumo');
+  const [aberta, setAberta] = useState<string | null>(null);
   useEffect(() => {
     const h = window.location.hash.slice(1);
     if (ABAS.some((a) => a.id === h)) setAba(h);
@@ -202,22 +203,28 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
                 </div>
               </div>
             )}
-            {consumo.map((a) => <ConsumoServico key={a.ferramenta} a={a} />)}
+            {consumo.length > 0 && <GastoTodasContas lista={consumo} semHistorico={dados.assinaturas.filter((a) => !a.historico?.length)} />}
             <div className="ceo-grid-2">
               <div className="ceo-card"><h2 className="ceo-h3">Por categoria <small>R$ por mês</small></h2><BarrasH estilo="ceo" mostrarPct formato={(v) => `R$ ${valor(v)}`} itens={c.porCategoria.map((x) => ({ ...x, cor: '#8fc0ff' }))} /></div>
               <div className="ceo-card"><h2 className="ceo-h3">Por área responsável <small>R$ por mês</small></h2><BarrasH estilo="ceo" mostrarPct formato={(v) => `R$ ${valor(v)}`} itens={c.porArea.map((x) => ({ ...x, cor: '#b69bff' }))} /></div>
             </div>
             <div className="ceo-card">
-              <h2 className="ceo-h3">Assinaturas <small>somente as que já têm dados reais das faturas · as demais entram conforme forem informadas</small></h2>
+              <h2 className="ceo-h3">Assinaturas <small>clique numa conta para ver os detalhes · somente contas com dados reais das faturas</small></h2>
               <div className="ceo-tablewrap">
                 <table className="ceo-table">
-                  <thead><tr><th>Serviço</th><th>Categoria</th><th>Cobrança</th><th className="num">Valor original</th><th>Moeda</th><th className="num">R$ / mês</th><th>Próxima cobrança</th><th>Cartão</th><th>Área</th></tr></thead>
+                  <thead><tr><th aria-label="Abrir detalhes" /><th>Serviço</th><th>Categoria</th><th>Cobrança</th><th className="num">Valor original</th><th>Moeda</th><th className="num">R$ / mês</th><th>Próxima cobrança</th><th>Cartão</th><th>Área</th></tr></thead>
                   <tbody>
-                    {dados.assinaturas.map((a, i) => (
-                      <tr key={a.ferramenta} style={atraso(i)}>
+                    {dados.assinaturas.map((a, i) => [
+                      <tr key={a.ferramenta} style={atraso(i)} className={`ceo-row-btn${aberta === a.ferramenta ? ' is-open' : ''}`} tabIndex={0} role="button" aria-expanded={aberta === a.ferramenta}
+                        onClick={() => setAberta((x) => (x === a.ferramenta ? null : a.ferramenta))}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAberta((x) => (x === a.ferramenta ? null : a.ferramenta)); } }}>
+                        <td className="ceo-chev" aria-hidden="true"><span>›</span></td>
                         <td>{a.ferramenta}{a.detalhe && <small className="ceo-tsub">{a.detalhe}</small>}</td><td>{a.categoria}</td><td>{a.ciclo}</td><td className="num">{valor(a.valorOriginal)}</td><td>{a.moeda}</td><td className="num">{valor(a.valorMensalBrl)}{a.projetado && <small className="ceo-tsub">projetado</small>}</td><td>{dataBR(a.proximaCobranca)}</td><td>{a.cartao ? `${a.cartao.bandeira} •••• ${a.cartao.final}` : '—'}</td><td>{a.area}</td>
-                      </tr>
-                    ))}
+                      </tr>,
+                      aberta === a.ferramenta && (
+                        <tr key={`${a.ferramenta}-det`} className="ceo-det"><td colSpan={10}>{a.historico?.length ? <ConsumoServico a={a} /> : <DetalheAssinatura a={a} total={c.totalMensal} />}</td></tr>
+                      ),
+                    ])}
                   </tbody>
                 </table>
               </div>
@@ -326,20 +333,24 @@ function ConsumoServico({ a }: { a: Assinatura }) {
   const fechados = h.filter((x) => !x.calculado);
   const economia = fechados.reduce((t, x) => t + (x.economia ?? 0), 0);
   return (
-    <div className="ceo-card ceo-cons">
+    <div className="ceo-cons">
       <div className="ceo-cons-head">
         <div>
-          <h2 className="ceo-h3">{a.ferramenta} <small>{a.ciclo} · consumo mensal e tendência</small></h2>
-          <div className="ceo-note">{a.cartao && <>Cobrado no {a.cartao.bandeira} •••• {a.cartao.final} · </>}valores já com descontos e sem tributos</div>
+          <h3 className="ceo-h3">{a.ferramenta} <small>{a.detalhe}</small></h3>
+          <div className="ceo-note">
+            {a.cartao && <>Cobrado no {a.cartao.bandeira} •••• {a.cartao.final} · </>}próxima cobrança {dataBR(a.proximaCobranca)}
+            {!prev && a.valorMensalBrl !== ult.valor && <> · valor atual informado: <b>R$ {brl(a.valorMensalBrl)}/mês</b></>}
+            {economia > 0 && <> · valores já com descontos e sem tributos</>}
+          </div>
         </div>
-        <span className={`ceo-pill ${cresc > 0 ? 'ceo-bad' : 'ceo-ok'}`}>{cresc > 0 ? '▲' : '▼'} {pct(cresc)} em {meses} {meses === 1 ? 'mês' : 'meses'}</span>
+        <span className={`ceo-pill ${Math.abs(cresc) < 0.05 ? '' : cresc > 0 ? 'ceo-bad' : 'ceo-ok'}`}>{Math.abs(cresc) < 0.05 ? 'estável' : `${cresc > 0 ? '▲' : '▼'} ${pct(cresc)}`} em {meses} {meses === 1 ? 'mês' : 'meses'}</span>
       </div>
       <div className="ceo-cons-kpis">
         <div><div className="ceo-label">{mesCurto(ult.mes)} · último mês fechado</div><b>R$ {brl(ult.valor)}</b><span className={varUlt > 0 ? 'ceo-bad' : 'ceo-ok'}>{pct(varUlt)} sobre {mesCurto(ant?.mes ?? ult.mes)}</span></div>
-        {prev && <div><div className="ceo-label">{mesCurto(prev.mes)} · previsão do Google</div><b>≈ R$ {brl(prev.valor)}</b><span className={varPrev > 0 ? 'ceo-bad' : 'ceo-ok'}>{pct(varPrev)} sobre {mesCurto(ult.mes)}</span></div>}
+        {prev && <div><div className="ceo-label">{mesCurto(prev.mes)} · previsão</div><b>≈ R$ {brl(prev.valor)}</b><span className={varPrev > 0 ? 'ceo-bad' : 'ceo-ok'}>{pct(varPrev)} sobre {mesCurto(ult.mes)}</span></div>}
         <div><div className="ceo-label">Crescimento médio</div><b>{pct(mensalMedio)} ao mês</b><span>de {mesCurto(prim.mes)} a {mesCurto(fim.mes)}</span></div>
-        <div><div className="ceo-label">No ritmo atual</div><b>≈ R$ {n(Math.round(fim.valor * 12))}</b><span>por ano</span></div>
-        <div><div className="ceo-label">Economia já abatida</div><b className="ceo-ok">R$ {brl(economia)}</b><span>em {fechados.length} meses</span></div>
+        <div><div className="ceo-label">No ritmo atual</div><b>≈ R$ {n(Math.round((prev?.valor ?? a.valorMensalBrl) * 12))}</b><span>por ano</span></div>
+        {economia > 0 && <div><div className="ceo-label">Economia já abatida</div><b className="ceo-ok">R$ {brl(economia)}</b><span>em {fechados.length} meses</span></div>}
       </div>
       <BarrasConsumo historico={h} previsao={prev} />
       <div className="ceo-tablewrap">
@@ -357,13 +368,65 @@ function ConsumoServico({ a }: { a: Assinatura }) {
                   <td className={`num ${dif === null ? '' : dif > 0 ? 'ceo-bad' : 'ceo-ok'}`}>{dif === null || !anterior ? '—' : pct((dif / anterior.valor) * 100)}</td>
                   <td className="num">{dif === null ? '—' : `${dif > 0 ? '+' : '−'}${brl(Math.abs(dif))}`}</td>
                   <td className="num">{'economia' in x && x.economia ? brl(x.economia) : '—'}</td>
-                  <td>{previsto ? 'previsão do mês corrente' : 'calculado' in x && x.calculado ? 'calculado pela variação informada em jul' : 'fechado'}</td>
+                  <td>{previsto ? 'previsão do mês corrente' : 'calculado' in x && x.calculado ? 'calculado pela variação informada no mês seguinte' : 'fatura'}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
       </div>
+    </div>
+  );
+}
+
+/** Detalhe de uma conta sem histórico mensal (ex.: Claude Team). */
+function DetalheAssinatura({ a, total }: { a: Assinatura; total: number }) {
+  return (
+    <div className="ceo-cons">
+      <div className="ceo-cons-head"><div><h3 className="ceo-h3">{a.ferramenta} <small>{a.detalhe}</small></h3>
+        <div className="ceo-note">Ainda sem histórico de faturas: o gráfico mensal aparece quando os meses anteriores forem informados.</div></div></div>
+      <div className="ceo-cons-kpis">
+        <div><div className="ceo-label">Valor mensal</div><b>R$ {brl(a.valorMensalBrl)}</b><span>{a.projetado ? 'projetado conforme o dólar' : a.ciclo}</span></div>
+        <div><div className="ceo-label">Próxima cobrança</div><b>{dataBR(a.proximaCobranca)}</b><span>{a.periodo ? `renovação de ${a.periodo}` : a.ciclo}</span></div>
+        {a.cartao && <div><div className="ceo-label">Cartão</div><b>{a.cartao.bandeira} •••• {a.cartao.final}</b><span>{a.cartao.padrao ? 'Padrão · ' : ''}expira em {a.cartao.validade}</span></div>}
+        <div><div className="ceo-label">No ano</div><b>R$ {n(Math.round(a.valorMensalBrl * 12))}</b><span>{n1(total ? (a.valorMensalBrl / total) * 100 : 0)}% do total mensal</span></div>
+      </div>
+    </div>
+  );
+}
+
+const CORES_CONTAS = ['#5ee0f2', '#b69bff', '#4ade9a', '#fbbf4a', '#ff9db0', '#8fc0ff'];
+
+/** Gasto mensal somado das contas com histórico, empilhado por conta. */
+function GastoTodasContas({ lista, semHistorico }: { lista: Assinatura[]; semHistorico: Assinatura[] }) {
+  const prevMeses = new Set(lista.flatMap((a) => (a.previsao ? [a.previsao.mes] : [])));
+  const meses = [...new Set(lista.flatMap((a) => [...(a.historico ?? []).map((h) => h.mes), ...(a.previsao ? [a.previsao.mes] : [])]))].sort()
+    .map((mes) => ({ mes, previsto: prevMeses.has(mes) }));
+  const series = [...lista].sort((x, y) => y.valorMensalBrl - x.valorMensalBrl).map((a, i) => ({
+    nome: a.ferramenta,
+    cor: CORES_CONTAS[i % CORES_CONTAS.length],
+    valores: Object.fromEntries([...(a.historico ?? []).map((h) => [h.mes, h.valor]), ...(a.previsao ? [[a.previsao.mes, a.previsao.valor]] : [])]) as Record<string, number>,
+  }));
+  const total = (mes: string) => series.reduce((t, sr) => t + (sr.valores[mes] ?? 0), 0);
+  const fechados = meses.filter((m) => !m.previsto);
+  const acumulado = fechados.reduce((t, m) => t + total(m.mes), 0);
+  const ult = fechados[fechados.length - 1], prim = fechados[0];
+  const atual = meses[meses.length - 1];
+  return (
+    <div className="ceo-card ceo-cons">
+      <div className="ceo-cons-head">
+        <div>
+          <h2 className="ceo-h3">Gasto mensal de todas as contas <small>somado por mês e separado por conta</small></h2>
+          <div className="ceo-note">Histórico desde: {[...lista].sort((x, y) => (x.historico?.[0]?.mes ?? '').localeCompare(y.historico?.[0]?.mes ?? '')).map((a) => `${a.ferramenta} ${mesCurto(a.historico![0].mes)}`).join(' · ')} (a alta de um mês pode ser a entrada de uma conta no histórico){semHistorico.length > 0 && <> · ainda sem histórico (fora do gráfico): {semHistorico.map((a) => a.ferramenta).join(', ')}</>}</div>
+        </div>
+      </div>
+      <div className="ceo-cons-kpis">
+        {ult && <div><div className="ceo-label">{mesCurto(ult.mes)} · último mês fechado</div><b>R$ {brl(total(ult.mes))}</b><span>soma das contas do gráfico</span></div>}
+        {atual?.previsto && ult && <div><div className="ceo-label">{mesCurto(atual.mes)} · com previsão</div><b>≈ R$ {brl(total(atual.mes))}</b><span>{pct(((total(atual.mes) - total(ult.mes)) / total(ult.mes)) * 100)} sobre {mesCurto(ult.mes)}</span></div>}
+        {prim && ult && <div><div className="ceo-label">Acumulado {mesCurto(prim.mes)} a {mesCurto(ult.mes)}</div><b>R$ {brl(acumulado)}</b><span>{fechados.length} meses fechados</span></div>}
+        {prim && ult && <div><div className="ceo-label">Média mensal</div><b>R$ {brl(acumulado / fechados.length)}</b><span>meses fechados</span></div>}
+      </div>
+      <BarrasEmpilhadas meses={meses} series={series} />
     </div>
   );
 }

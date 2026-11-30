@@ -537,3 +537,19 @@ details.ceo-defs summary { cursor: pointer; color: var(--color-fg); }
 .ceo-cons-kpis span.ceo-bad { color: var(--color-bad); } .ceo-cons-kpis span.ceo-ok { color: var(--color-ok); }
 .ceo-cons .ceo-chart { min-height: 0; }
 .ceo-legend i[style*="border-top"] { vertical-align: 3px; }
+
+/* CEO: linhas da tabela de assinaturas que abrem o detalhe */
+.ceo-row-btn { cursor: pointer; }
+.ceo-row-btn:hover td, .ceo-row-btn:focus-visible td { background: rgba(255,255,255,.06); }
+.ceo-row-btn:focus-visible { outline: 2px solid rgba(255,255,255,.7); outline-offset: -2px; }
+.ceo-chev { width: 18px; color: var(--color-fg-muted); font-size: 1.3em; line-height: 1; }
+.ceo-chev::before { content: ""; }
+.ceo-row-btn .ceo-chev { transition: transform .2s ease; }
+.ceo-row-btn.is-open .ceo-chev { color: var(--color-fg); }
+.ceo-row-btn.is-open td { border-bottom-color: transparent; background: rgba(255,255,255,.05); }
+.ceo-det > td { white-space: normal; padding: 4px 8px 22px; }
+.ceo-det .ceo-cons { padding: 18px; border-radius: 16px; background: rgba(0,0,0,.2); border: 1px solid var(--color-border-line); }
+.ceo-det .ceo-cons-tab td { white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) { .ceo-det .ceo-cons { animation: glUp .45s cubic-bezier(.2,.8,.2,1) backwards; } }
+.ceo-chev span { display: inline-block; transition: transform .2s ease; }
+.ceo-row-btn.is-open .ceo-chev span { transform: rotate(90deg); }

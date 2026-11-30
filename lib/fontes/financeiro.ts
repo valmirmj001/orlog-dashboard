@@ -173,7 +173,7 @@ const ASSINATURAS: Assinatura[] = [
     projetado: true,
   },
   {
-    // Google Workspace: R$ 490,00 por mês (valor informado). O pagamento sai no início do mês seguinte.
+    // Google Workspace: R$ 490,00 por mês (valor atual informado). Histórico = transações do painel do Google (set e out R$ 294,00; nov R$ 382,20).
     ferramenta: 'Google Workspace',
     categoria: 'Produtividade',
     ciclo: 'Mensal (plano flexível)',
@@ -184,6 +184,11 @@ const ASSINATURAS: Assinatura[] = [
     area: 'Toda a empresa',
     detalhe: 'Business Standard · plano flexível · orlogsolucoes.com.br',
     cartao: { bandeira: 'Mastercard', final: '1771', padrao: true, validade: '11/2033' },
+    historico: [
+      { mes: '2026-09', valor: 294 },
+      { mes: '2026-10', valor: 294 },
+      { mes: '2026-11', valor: 382.2 },
+    ],
   },
   {
     // Faturamento do Google Cloud (cobrança por uso). Valor mensal = último mês fechado.
@@ -218,6 +223,11 @@ const ASSINATURAS: Assinatura[] = [
     area: 'Desenvolvimento',
     detalhe: 'Cloud Advanced · ativa desde 24/09/2026 · ciclo atual 24/11 a 24/12',
     cartao: { bandeira: 'Mastercard', final: '1771', padrao: false, validade: '11/2033' },
+    historico: [
+      { mes: '2026-09', valor: 83.19 },
+      { mes: '2026-10', valor: 83.19 },
+      { mes: '2026-11', valor: 83.19 },
+    ],
   },
 ];
 

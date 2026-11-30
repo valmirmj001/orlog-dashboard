@@ -312,7 +312,7 @@ export function BarrasConsumo({ historico, previsao, cor = '#5ee0f2' }: {
           </g>
         ))}
         <line x1={m.l} x2={W - m.r} y1={y(media)} y2={y(media)} stroke="rgba(255,255,255,.45)" strokeDasharray="4 5" />
-        <text x={m.l + 6} y={y(media) + 14} textAnchor="start" style={{ fill: 'var(--gl-muted)', fontSize: 11 }}>média R$ {brl(media)}</text>
+        
         {barras.map((b, i) => {
           const ant = barras[i - 1];
           const varPct = ant ? ((b.valor - ant.valor) / ant.valor) * 100 : null;
@@ -338,8 +338,68 @@ export function BarrasConsumo({ historico, previsao, cor = '#5ee0f2' }: {
       <div className="ceo-legend">
         <span><i style={{ background: cor }} />Mês fechado</span>
         {previsao && <span><i style={{ background: 'transparent', border: `1px dashed ${cor}` }} />Previsão do mês corrente</span>}
-        <span><i style={{ background: 'transparent', borderTop: '1px dashed rgba(255,255,255,.6)', height: 0, width: 14 }} />Média dos meses fechados</span>
+        <span><i style={{ background: 'transparent', borderTop: '1px dashed rgba(255,255,255,.6)', height: 0, width: 14 }} />Média dos meses fechados: R$ {brl(media)}</span>
       </div>
+    </div>
+  );
+}
+
+/* ---------------- Gasto mensal de todas as contas (barras empilhadas) ---------------- */
+export function BarrasEmpilhadas({ meses, series }: {
+  meses: { mes: string; previsto?: boolean }[];
+  series: { nome: string; cor: string; valores: Record<string, number | undefined> }[];
+}) {
+  const [ref, W] = useLargura<HTMLDivElement>();
+  const [dica, setDica] = useState<Dica>(null);
+  const H = 300, m = { t: 30, r: 8, b: 30, l: 56 };
+  const total = (mes: string) => series.reduce((t, s) => t + (s.valores[mes] ?? 0), 0);
+  const { topo, ticks } = eixo(Math.max(1, ...meses.map((x) => total(x.mes))) * 1.1, 4);
+  const y = linear(0, topo, H - m.b, m.t);
+  const banda = (W - m.l - m.r) / Math.max(1, meses.length);
+  const bw = Math.min(70, banda * 0.58);
+  const xc = (i: number) => m.l + i * banda + banda / 2;
+  const brl = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (
+    <div className="ceo-chart" ref={ref}>
+      <svg viewBox={`0 0 ${W} ${H}`} height={H} role="img" aria-label="Gasto mensal somado de todas as contas, por serviço">
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={m.l} x2={W - m.r} y1={y(t)} y2={y(t)} stroke="rgba(255,255,255,.08)" />
+            <text x={m.l - 8} y={y(t) + 4} textAnchor="end" style={{ fill: 'var(--gl-muted)', fontSize: 12 }}>{t >= 1000 ? `${n1(t / 1000)} mil` : n(t)}</text>
+          </g>
+        ))}
+        {meses.map((mm, i) => {
+          let base = 0;
+          const tot = total(mm.mes);
+          const ant = i > 0 ? total(meses[i - 1].mes) : null;
+          const varPct = ant ? ((tot - ant) / ant) * 100 : null;
+          return (
+            <g key={mm.mes} opacity={mm.previsto ? 0.75 : 1}>
+              {series.map((s, k) => {
+                const v = s.valores[mm.mes] ?? 0;
+                if (!v) return null;
+                const y0 = y(base), y1 = y(base + v);
+                base += v;
+                return <rect key={s.nome} className="gl-a-bar" style={atraso(i + k)} x={xc(i) - bw / 2} width={bw} y={y1} height={Math.max(0, y0 - y1 - 1.5)} rx={3} fill={s.cor} />;
+              })}
+              <text x={xc(i)} y={y(tot) - (varPct === null ? 8 : 20)} textAnchor="middle" style={{ fill: '#fff', fontSize: 12, fontWeight: 600 }}>{mm.previsto ? '≈ ' : ''}{n1(tot / 1000)} mil</text>
+              {varPct !== null && <text x={xc(i)} y={y(tot) - 7} textAnchor="middle" style={{ fill: varPct > 0 ? '#ff9db0' : '#4ade9a', fontSize: 11, fontWeight: 600 }}>{varPct > 0 ? '▲' : '▼'} {n1(Math.abs(varPct))}%</text>}
+              <text x={xc(i)} y={H - 10} textAnchor="middle" style={{ fill: 'var(--gl-muted)', fontSize: 12 }}>{mesCurto(mm.mes)}{mm.previsto ? ' · prev.' : ''}</text>
+              <rect x={m.l + i * banda} width={banda} y={m.t} height={H - m.t - m.b} fill="transparent"
+                onPointerEnter={() => setDica({ x: xc(i), conteudo: (
+                  <>
+                    <div style={{ fontWeight: 600 }}>{mesCurto(mm.mes)}{mm.previsto ? ' (com previsão)' : ''}</div>
+                    {series.filter((s) => s.valores[mm.mes]).map((s) => <div key={s.nome}><span style={{ color: s.cor }}>●</span> {s.nome}: R$ {brl(s.valores[mm.mes]!)}</div>)}
+                    <div style={{ fontWeight: 600, marginTop: 4 }}>Total: R$ {brl(tot)}</div>
+                  </>
+                ) })}
+                onPointerLeave={() => setDica(null)} />
+            </g>
+          );
+        })}
+      </svg>
+      <Tooltip dica={dica} largura={W} />
+      <div className="ceo-legend">{series.map((s) => <span key={s.nome}><i style={{ background: s.cor }} />{s.nome}</span>)}</div>
     </div>
   );
 }
