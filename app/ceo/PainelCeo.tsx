@@ -5,9 +5,10 @@ import { sair } from '@/app/login/actions';
 import { COR_ETAPA, COR_STATUS } from '@/app/tv/PainelTv';
 import { Cena } from '@/components/Cena';
 import { atraso } from '@/components/escalas';
-import { BarrasFinanceiro, BarrasH, LinhaCac } from '@/components/Graficos';
+import { BarrasConsumo, BarrasFinanceiro, BarrasH, LinhaCac } from '@/components/Graficos';
 import { Icone, type NomeIcone } from '@/components/Icone';
 import type { DadosCeo } from '@/lib/dados';
+import type { Assinatura } from '@/lib/tipos';
 import { dataBR, mesCurto, n, n1, n2, sinal } from '@/lib/formato';
 import { METAS } from '@/lib/metas';
 
@@ -48,6 +49,8 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
 
   const { atual: f, unit: u, custos: c, operacao: op } = dados;
   const claude = dados.assinaturas.find((a) => a.ferramenta === 'Claude Team');
+  // Serviços cobrados por uso com histórico mensal (ex.: Google Cloud).
+  const consumo = dados.assinaturas.filter((a) => a.historico?.length);
   /** Inteiro quando não tem centavos (1.490), com centavos quando tem (83,19). */
   const valor = (v: number) => (Number.isInteger(v) ? n(v) : n2(v));
   const mesFechado = mesCurto(f.mes);
@@ -199,6 +202,7 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
                 </div>
               </div>
             )}
+            {consumo.map((a) => <ConsumoServico key={a.ferramenta} a={a} />)}
             <div className="ceo-grid-2">
               <div className="ceo-card"><h2 className="ceo-h3">Por categoria <small>R$ por mês</small></h2><BarrasH estilo="ceo" mostrarPct formato={(v) => `R$ ${valor(v)}`} itens={c.porCategoria.map((x) => ({ ...x, cor: '#8fc0ff' }))} /></div>
               <div className="ceo-card"><h2 className="ceo-h3">Por área responsável <small>R$ por mês</small></h2><BarrasH estilo="ceo" mostrarPct formato={(v) => `R$ ${valor(v)}`} itens={c.porArea.map((x) => ({ ...x, cor: '#b69bff' }))} /></div>
@@ -301,6 +305,65 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
         </details>
       </div>
       <div className="gl-sample">Dados de exemplo · acesso restrito ao CEO</div>
+    </div>
+  );
+}
+
+const brl = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${n1(Math.abs(v))}%`;
+
+/** Serviço cobrado por uso: números do mês, evolução e histórico mensal. */
+function ConsumoServico({ a }: { a: Assinatura }) {
+  const h = a.historico ?? [];
+  const ult = h[h.length - 1], ant = h[h.length - 2], prim = h[0];
+  const varUlt = ant ? ((ult.valor - ant.valor) / ant.valor) * 100 : 0;
+  const prev = a.previsao;
+  const varPrev = prev ? ((prev.valor - ult.valor) / ult.valor) * 100 : 0;
+  const fim = prev ?? ult;
+  const meses = h.length - 1 + (prev ? 1 : 0);
+  const cresc = ((fim.valor - prim.valor) / prim.valor) * 100;
+  const mensalMedio = meses > 0 ? (Math.pow(fim.valor / prim.valor, 1 / meses) - 1) * 100 : 0;
+  const fechados = h.filter((x) => !x.calculado);
+  const economia = fechados.reduce((t, x) => t + (x.economia ?? 0), 0);
+  return (
+    <div className="ceo-card ceo-cons">
+      <div className="ceo-cons-head">
+        <div>
+          <h2 className="ceo-h3">{a.ferramenta} <small>{a.ciclo} · consumo mensal e tendência</small></h2>
+          <div className="ceo-note">{a.cartao && <>Cobrado no {a.cartao.bandeira} •••• {a.cartao.final} · </>}valores já com descontos e sem tributos</div>
+        </div>
+        <span className={`ceo-pill ${cresc > 0 ? 'ceo-bad' : 'ceo-ok'}`}>{cresc > 0 ? '▲' : '▼'} {pct(cresc)} em {meses} {meses === 1 ? 'mês' : 'meses'}</span>
+      </div>
+      <div className="ceo-cons-kpis">
+        <div><div className="ceo-label">{mesCurto(ult.mes)} · último mês fechado</div><b>R$ {brl(ult.valor)}</b><span className={varUlt > 0 ? 'ceo-bad' : 'ceo-ok'}>{pct(varUlt)} sobre {mesCurto(ant?.mes ?? ult.mes)}</span></div>
+        {prev && <div><div className="ceo-label">{mesCurto(prev.mes)} · previsão do Google</div><b>≈ R$ {brl(prev.valor)}</b><span className={varPrev > 0 ? 'ceo-bad' : 'ceo-ok'}>{pct(varPrev)} sobre {mesCurto(ult.mes)}</span></div>}
+        <div><div className="ceo-label">Crescimento médio</div><b>{pct(mensalMedio)} ao mês</b><span>de {mesCurto(prim.mes)} a {mesCurto(fim.mes)}</span></div>
+        <div><div className="ceo-label">No ritmo atual</div><b>≈ R$ {n(Math.round(fim.valor * 12))}</b><span>por ano</span></div>
+        <div><div className="ceo-label">Economia já abatida</div><b className="ceo-ok">R$ {brl(economia)}</b><span>em {fechados.length} meses</span></div>
+      </div>
+      <BarrasConsumo historico={h} previsao={prev} />
+      <div className="ceo-tablewrap">
+        <table className="ceo-table ceo-cons-tab">
+          <thead><tr><th>Mês</th><th className="num">Gasto (R$)</th><th className="num">Variação</th><th className="num">Diferença (R$)</th><th className="num">Economia abatida (R$)</th><th>Observação</th></tr></thead>
+          <tbody>
+            {[...h, ...(prev ? [{ ...prev, previsto: true }] : [])].map((x, i, arr) => {
+              const anterior = arr[i - 1];
+              const dif = anterior ? x.valor - anterior.valor : null;
+              const previsto = 'previsto' in x;
+              return (
+                <tr key={x.mes} style={atraso(i)}>
+                  <td>{mesCurto(x.mes)}</td>
+                  <td className="num">{previsto ? '≈ ' : ''}{brl(x.valor)}</td>
+                  <td className={`num ${dif === null ? '' : dif > 0 ? 'ceo-bad' : 'ceo-ok'}`}>{dif === null || !anterior ? '—' : pct((dif / anterior.valor) * 100)}</td>
+                  <td className="num">{dif === null ? '—' : `${dif > 0 ? '+' : '−'}${brl(Math.abs(dif))}`}</td>
+                  <td className="num">{'economia' in x && x.economia ? brl(x.economia) : '—'}</td>
+                  <td>{previsto ? 'previsão do mês corrente' : 'calculado' in x && x.calculado ? 'calculado pela variação informada em jul' : 'fechado'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

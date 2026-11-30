@@ -110,6 +110,10 @@ export type Assinatura = {
   cartao?: { bandeira: string; final: string; padrao: boolean; validade: string };
   /** Valor projetado (varia com o dólar). */
   projetado?: boolean;
+  /** Gasto de cada mês fechado (serviços cobrados por uso). economia = descontos já abatidos. calculado = obtido pela variação informada no mês seguinte. */
+  historico?: { mes: string; valor: number; economia?: number; calculado?: boolean }[];
+  /** Previsão do mês corrente informada pelo fornecedor. */
+  previsao?: { mes: string; valor: number };
 };
 
 export type UnitMes = {

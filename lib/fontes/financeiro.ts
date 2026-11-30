@@ -186,6 +186,27 @@ const ASSINATURAS: Assinatura[] = [
     cartao: { bandeira: 'Mastercard', final: '1771', padrao: true, validade: '11/2033' },
   },
   {
+    // Faturamento do Google Cloud (cobrança por uso). Valor mensal = último mês fechado.
+    ferramenta: 'Google Cloud',
+    categoria: 'Infraestrutura',
+    ciclo: 'Variável (por uso)',
+    valorOriginal: 2627.58,
+    moeda: 'BRL',
+    valorMensalBrl: 2627.58,
+    proximaCobranca: '2026-12-01',
+    area: 'Desenvolvimento',
+    detalhe: 'Consumo de out/26 · novembro previsto em R$ 2,67 mil',
+    cartao: { bandeira: 'Mastercard', final: '1771', padrao: true, validade: '11/2033' },
+    historico: [
+      { mes: '2026-06', valor: 2489.35, calculado: true },
+      { mes: '2026-07', valor: 2570.92, economia: 56.95 },
+      { mes: '2026-08', valor: 2591.04, economia: 56.29 },
+      { mes: '2026-09', valor: 2495.84, economia: 55.86 },
+      { mes: '2026-10', valor: 2627.58, economia: 57.36 },
+    ],
+    previsao: { mes: '2026-11', valor: 2670 },
+  },
+  {
     // Painel da Cloudfy: plano Cloud Advanced, ativo desde 24/09/2026.
     ferramenta: 'Cloudfy (n8n)',
     categoria: 'Automação',

@@ -279,3 +279,67 @@ export function LinhaCac({ dados }: { dados: { mes: string; cac: number }[] }) {
     </div>
   );
 }
+
+/* ---------------- Consumo mensal de um serviço cobrado por uso ---------------- */
+export function BarrasConsumo({ historico, previsao, cor = '#5ee0f2' }: {
+  historico: { mes: string; valor: number; calculado?: boolean }[];
+  previsao?: { mes: string; valor: number };
+  cor?: string;
+}) {
+  const [ref, W] = useLargura<HTMLDivElement>();
+  const [dica, setDica] = useState<Dica>(null);
+  const barras = [...historico.map((h) => ({ ...h, prev: false })), ...(previsao ? [{ ...previsao, calculado: false, prev: true }] : [])];
+  const H = 280, m = { t: 44, r: 8, b: 30, l: 56 };
+  const { topo, ticks } = eixo(Math.max(1, ...barras.map((b) => b.valor)) * 1.08, 4);
+  const y = linear(0, topo, H - m.b, m.t);
+  const banda = (W - m.l - m.r) / Math.max(1, barras.length);
+  const bw = Math.min(64, banda * 0.56);
+  const xc = (i: number) => m.l + i * banda + banda / 2;
+  const media = historico.reduce((t, h) => t + h.valor, 0) / Math.max(1, historico.length);
+  const brl = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (
+    <div className="ceo-chart" ref={ref}>
+      <svg viewBox={`0 0 ${W} ${H}`} height={H} role="img" aria-label="Gasto mensal e previsão do mês corrente">
+        <defs>
+          <pattern id="gl-hachura" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="7" height="7" fill={cor} fillOpacity=".12" /><line x1="0" y1="0" x2="0" y2="7" stroke={cor} strokeOpacity=".55" strokeWidth="2" />
+          </pattern>
+        </defs>
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={m.l} x2={W - m.r} y1={y(t)} y2={y(t)} stroke="rgba(255,255,255,.08)" />
+            <text x={m.l - 8} y={y(t) + 4} textAnchor="end" style={{ fill: 'var(--gl-muted)', fontSize: 12 }}>{t >= 1000 ? `${n1(t / 1000)} mil` : n(t)}</text>
+          </g>
+        ))}
+        <line x1={m.l} x2={W - m.r} y1={y(media)} y2={y(media)} stroke="rgba(255,255,255,.45)" strokeDasharray="4 5" />
+        <text x={m.l + 6} y={y(media) + 14} textAnchor="start" style={{ fill: 'var(--gl-muted)', fontSize: 11 }}>média R$ {brl(media)}</text>
+        {barras.map((b, i) => {
+          const ant = barras[i - 1];
+          const varPct = ant ? ((b.valor - ant.valor) / ant.valor) * 100 : null;
+          return (
+            <g key={b.mes}>
+              <rect className="gl-a-bar" style={atraso(i)} x={xc(i) - bw / 2} width={bw} y={y(b.valor)} height={y(0) - y(b.valor)} rx={6}
+                fill={b.prev ? 'url(#gl-hachura)' : cor} fillOpacity={b.prev ? 1 : b.calculado ? 0.45 : 0.85} stroke={b.prev ? cor : 'none'} strokeDasharray={b.prev ? '5 4' : undefined} />
+              <text x={xc(i)} y={y(b.valor) - 22} textAnchor="middle" style={{ fill: '#fff', fontSize: 12, fontWeight: 600 }}>{b.prev ? '≈ ' : ''}{n1(b.valor / 1000)} mil</text>
+              {varPct !== null && (
+                <text x={xc(i)} y={y(b.valor) - 8} textAnchor="middle" style={{ fill: varPct > 0 ? '#ff9db0' : '#4ade9a', fontSize: 11, fontWeight: 600 }}>
+                  {varPct > 0 ? '▲' : '▼'} {n1(Math.abs(varPct))}%
+                </text>
+              )}
+              <text x={xc(i)} y={H - 10} textAnchor="middle" style={{ fill: b.prev ? cor : 'var(--gl-muted)', fontSize: 12 }}>{mesCurto(b.mes)}{b.prev ? ' · prev.' : ''}</text>
+              <rect x={m.l + i * banda} width={banda} y={m.t} height={H - m.t - m.b} fill="transparent"
+                onPointerEnter={() => setDica({ x: xc(i), conteudo: (<><div style={{ fontWeight: 600 }}>{mesCurto(b.mes)}{b.prev ? ' (previsão)' : ''}</div><div>R$ {brl(b.valor)}</div>{varPct !== null && <div className="m">{varPct > 0 ? '+' : ''}{n1(varPct)}% sobre o mês anterior</div>}{b.calculado && <div className="m">calculado pela variação de jul</div>}</>) })}
+                onPointerLeave={() => setDica(null)} />
+            </g>
+          );
+        })}
+      </svg>
+      <Tooltip dica={dica} largura={W} />
+      <div className="ceo-legend">
+        <span><i style={{ background: cor }} />Mês fechado</span>
+        {previsao && <span><i style={{ background: 'transparent', border: `1px dashed ${cor}` }} />Previsão do mês corrente</span>}
+        <span><i style={{ background: 'transparent', borderTop: '1px dashed rgba(255,255,255,.6)', height: 0, width: 14 }} />Média dos meses fechados</span>
+      </div>
+    </div>
+  );
+}

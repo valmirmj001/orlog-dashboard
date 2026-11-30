@@ -523,3 +523,17 @@ details.ceo-defs summary { cursor: pointer; color: var(--color-fg); }
 .ceo-cc-logo i { display: inline-block; }
 @media (max-width: 800px) { .ceo-claude, .ceo-claude-info { grid-template-columns: 1fr; } }
 .ceo-claude-info .ceo-cc-logo { display: inline-flex; margin-top: 0; }
+
+/* CEO: serviço cobrado por uso (Google Cloud) */
+.ceo-cons { display: flex; flex-direction: column; gap: var(--cds-gap-md, 14px); }
+.ceo-cons-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.ceo-cons-head .ceo-h3 { margin-bottom: 2px; }
+.ceo-cons-head .ceo-note { margin-top: 0; }
+.ceo-cons-head .ceo-pill { font-weight: 600; padding: 4px 12px; white-space: nowrap; }
+.ceo-cons-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: var(--cds-gap-md, 14px); }
+.ceo-cons-kpis > div { border-left: 1px solid var(--color-border-line); padding-left: 14px; }
+.ceo-cons-kpis b { display: block; font-size: 1.25em; margin-top: 4px; white-space: nowrap; }
+.ceo-cons-kpis span { display: block; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: 2px; }
+.ceo-cons-kpis span.ceo-bad { color: var(--color-bad); } .ceo-cons-kpis span.ceo-ok { color: var(--color-ok); }
+.ceo-cons .ceo-chart { min-height: 0; }
+.ceo-legend i[style*="border-top"] { vertical-align: 3px; }
