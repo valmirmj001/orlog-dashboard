@@ -522,3 +522,4 @@ details.ceo-defs summary { cursor: pointer; color: var(--color-fg); }
 .ceo-cc-logo i + i { background: #f79e1b; margin-left: -6px; opacity: .9; }
 .ceo-cc-logo i { display: inline-block; }
 @media (max-width: 800px) { .ceo-claude, .ceo-claude-info { grid-template-columns: 1fr; } }
+.ceo-claude-info .ceo-cc-logo { display: inline-flex; margin-top: 0; }

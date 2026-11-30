@@ -48,6 +48,8 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
 
   const { atual: f, unit: u, custos: c, operacao: op } = dados;
   const claude = dados.assinaturas.find((a) => a.ferramenta === 'Claude Team');
+  /** Inteiro quando não tem centavos (1.490), com centavos quando tem (83,19). */
+  const valor = (v: number) => (Number.isInteger(v) ? n(v) : n2(v));
   const mesFechado = mesCurto(f.mes);
 
   return (
@@ -201,7 +203,7 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
                   <tbody>
                     {dados.assinaturas.map((a, i) => (
                       <tr key={a.ferramenta} style={atraso(i)}>
-                        <td>{a.ferramenta}{a.detalhe && <small className="ceo-tsub">{a.detalhe}</small>}</td><td>{a.categoria}</td><td>{a.ciclo}</td><td className="num">{n(a.valorOriginal)}</td><td>{a.moeda}</td><td className="num">{n(a.valorMensalBrl)}{a.projetado && <small className="ceo-tsub">projetado</small>}</td><td>{dataBR(a.proximaCobranca)}</td><td>{a.cartao ? `${a.cartao.bandeira} •••• ${a.cartao.final}` : '—'}</td><td>{a.area}</td>
+                        <td>{a.ferramenta}{a.detalhe && <small className="ceo-tsub">{a.detalhe}</small>}</td><td>{a.categoria}</td><td>{a.ciclo}</td><td className="num">{valor(a.valorOriginal)}</td><td>{a.moeda}</td><td className="num">{valor(a.valorMensalBrl)}{a.projetado && <small className="ceo-tsub">projetado</small>}</td><td>{dataBR(a.proximaCobranca)}</td><td>{a.cartao ? `${a.cartao.bandeira} •••• ${a.cartao.final}` : '—'}</td><td>{a.area}</td>
                       </tr>
                     ))}
                   </tbody>

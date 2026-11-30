@@ -272,14 +272,17 @@ const ASSINATURAS: Assinatura[] = [
     "area": "Comercial"
   },
   {
-    "ferramenta": "n8n Cloud",
+    // Valor real (painel da Cloudfy): plano Cloud Advanced, ativo desde 24/09/2026.
+    "ferramenta": "Cloudfy (n8n)",
     "categoria": "Automação",
     "ciclo": "Mensal",
-    "valorOriginal": 50,
-    "moeda": "EUR",
-    "valorMensalBrl": 310,
-    "proximaCobranca": "2026-12-04",
-    "area": "Desenvolvimento"
+    "valorOriginal": 83.19,
+    "moeda": "BRL",
+    "valorMensalBrl": 83.19,
+    "proximaCobranca": "2026-12-24",
+    "area": "Desenvolvimento",
+    "detalhe": "Cloud Advanced · ativa desde 24/09/2026 · ciclo atual 24/11 a 24/12",
+    "cartao": { "bandeira": "Mastercard", "final": "1771", "padrao": false, "validade": "11/2033" }
   },
   {
     "ferramenta": "Movidesk",

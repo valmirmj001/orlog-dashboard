@@ -141,11 +141,11 @@ export function custosRecorrentes(lista: Assinatura[]) {
   const agrupar = (chave: (a: Assinatura) => string) => {
     const mapa = new Map<string, number>();
     for (const a of lista) mapa.set(chave(a), (mapa.get(chave(a)) ?? 0) + a.valorMensalBrl);
-    return [...mapa].map(([rotulo, valor]) => ({ rotulo, valor })).sort((x, y) => y.valor - x.valor);
+    return [...mapa].map(([rotulo, valor]) => ({ rotulo, valor: valor >= 1000 ? Math.round(valor) : valor })).sort((x, y) => y.valor - x.valor);
   };
   return {
-    totalMensal: total,
-    totalAnual: total * 12,
+    totalMensal: Math.round(total),
+    totalAnual: Math.round(total * 12),
     quantidade: lista.length,
     ia: soma(lista.filter((a) => a.categoria === 'IA'), (a) => a.valorMensalBrl),
     infraestrutura: soma(lista.filter((a) => a.categoria === 'Infraestrutura'), (a) => a.valorMensalBrl),
