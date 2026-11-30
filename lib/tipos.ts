@@ -102,6 +102,14 @@ export type Assinatura = {
   valorMensalBrl: number;
   proximaCobranca: string;
   area: string;
+  /** Composição do valor, ex.: '22 usuários × R$ 138,00'. */
+  detalhe?: string;
+  /** Período coberto pela próxima cobrança, ex.: '27/12/2026 a 27/01/2027'. */
+  periodo?: string;
+  /** Cartão usado (só bandeira e 4 últimos dígitos). */
+  cartao?: { bandeira: string; final: string; padrao: boolean; validade: string };
+  /** Valor projetado (varia com o dólar). */
+  projetado?: boolean;
 };
 
 export type UnitMes = {

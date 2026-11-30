@@ -177,14 +177,19 @@ const ASSINATURAS: Assinatura[] = [
     "area": "Desenvolvimento"
   },
   {
+    // Valor real (fatura da Anthropic): 22 × Team plan Standard a R$ 138,00 por mês.
     "ferramenta": "Claude Team",
     "categoria": "IA",
     "ciclo": "Mensal",
-    "valorOriginal": 150,
-    "moeda": "USD",
-    "valorMensalBrl": 810,
-    "proximaCobranca": "2026-12-05",
-    "area": "Toda a empresa"
+    "valorOriginal": 3036,
+    "moeda": "BRL",
+    "valorMensalBrl": 3036,
+    "proximaCobranca": "2026-12-27",
+    "area": "Toda a empresa",
+    "detalhe": "22 usuários × R$ 138,00 (plano Team Standard)",
+    "periodo": "27/12/2026 a 27/01/2027",
+    "cartao": { "bandeira": "Mastercard", "final": "0886", "padrao": true, "validade": "10/2034" },
+    "projetado": true
   },
   {
     "ferramenta": "Supabase Pro",

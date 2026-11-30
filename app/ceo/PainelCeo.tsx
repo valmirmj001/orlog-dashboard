@@ -47,6 +47,7 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
   };
 
   const { atual: f, unit: u, custos: c, operacao: op } = dados;
+  const claude = dados.assinaturas.find((a) => a.ferramenta === 'Claude Team');
   const mesFechado = mesCurto(f.mes);
 
   return (
@@ -168,6 +169,26 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
               <Cartao cor="cyan" icone="card" rotulo="Infraestrutura (Vercel, AWS…)"><div className="ceo-big"><span className="ceo-unit">R$</span>{n(c.infraestrutura)}</div><div className="ceo-note">por mês</div></Cartao>
               <Cartao cor="amber" icone="trend" rotulo="Custos variáveis por uso"><div className="ceo-big"><span className="ceo-unit">R$</span>{n(c.variavel)}</div><div className="ceo-note">mudam com o consumo do mês</div></Cartao>
             </div>
+            {claude && (
+              <div className="ceo-card ceo-claude">
+                <div className="ceo-claude-main">
+                  <div className="ceo-label">Claude IA · plano Team</div>
+                  <div className="ceo-big"><span className="ceo-unit">R$</span>{n2(claude.valorMensalBrl)}<span className="ceo-unit">/mês</span></div>
+                  <div className="ceo-note">{claude.detalhe}{claude.projetado && <> · valor projetado conforme o dólar</>}</div>
+                </div>
+                <div className="ceo-claude-info">
+                  <div><div className="ceo-label">Próxima cobrança</div><b>{dataBR(claude.proximaCobranca)}</b>{claude.periodo && <span>renovação de {claude.periodo}</span>}</div>
+                  {claude.cartao && (
+                    <div className="ceo-cc">
+                      <div className="ceo-label">Cartão da cobrança</div>
+                      <b><span className="ceo-cc-logo" aria-hidden="true"><i /><i /></span>{claude.cartao.bandeira} •••• {claude.cartao.final}</b>
+                      <span>{claude.cartao.padrao ? 'Padrão · ' : ''}expira em {claude.cartao.validade}</span>
+                    </div>
+                  )}
+                  <div><div className="ceo-label">No ano</div><b>R$ {n(claude.valorMensalBrl * 12)}</b><span>{n1((claude.valorMensalBrl / c.totalMensal) * 100)}% das assinaturas</span></div>
+                </div>
+              </div>
+            )}
             <div className="ceo-grid-2">
               <div className="ceo-card"><h2 className="ceo-h3">Por categoria <small>R$ por mês</small></h2><BarrasH estilo="ceo" mostrarPct formato={(v) => `R$ ${n(v)}`} itens={c.porCategoria.map((x) => ({ ...x, cor: '#8fc0ff' }))} /></div>
               <div className="ceo-card"><h2 className="ceo-h3">Por área responsável <small>R$ por mês</small></h2><BarrasH estilo="ceo" mostrarPct formato={(v) => `R$ ${n(v)}`} itens={c.porArea.map((x) => ({ ...x, cor: '#b69bff' }))} /></div>
@@ -176,11 +197,11 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
               <h2 className="ceo-h3">Todas as assinaturas <small>valores em moeda estrangeira convertidos para reais</small></h2>
               <div className="ceo-tablewrap">
                 <table className="ceo-table">
-                  <thead><tr><th>Serviço</th><th>Categoria</th><th>Cobrança</th><th className="num">Valor original</th><th>Moeda</th><th className="num">R$ / mês</th><th>Próxima cobrança</th><th>Área</th></tr></thead>
+                  <thead><tr><th>Serviço</th><th>Categoria</th><th>Cobrança</th><th className="num">Valor original</th><th>Moeda</th><th className="num">R$ / mês</th><th>Próxima cobrança</th><th>Cartão</th><th>Área</th></tr></thead>
                   <tbody>
                     {dados.assinaturas.map((a, i) => (
                       <tr key={a.ferramenta} style={atraso(i)}>
-                        <td>{a.ferramenta}</td><td>{a.categoria}</td><td>{a.ciclo}</td><td className="num">{n(a.valorOriginal)}</td><td>{a.moeda}</td><td className="num">{n(a.valorMensalBrl)}</td><td>{dataBR(a.proximaCobranca)}</td><td>{a.area}</td>
+                        <td>{a.ferramenta}{a.detalhe && <small className="ceo-tsub">{a.detalhe}</small>}</td><td>{a.categoria}</td><td>{a.ciclo}</td><td className="num">{n(a.valorOriginal)}</td><td>{a.moeda}</td><td className="num">{n(a.valorMensalBrl)}{a.projetado && <small className="ceo-tsub">projetado</small>}</td><td>{dataBR(a.proximaCobranca)}</td><td>{a.cartao ? `${a.cartao.bandeira} •••• ${a.cartao.final}` : '—'}</td><td>{a.area}</td>
                       </tr>
                     ))}
                   </tbody>
