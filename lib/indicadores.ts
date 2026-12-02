@@ -136,6 +136,24 @@ export function despesaPorCategoria(m: FinanceiroMes) {
   ];
 }
 
+/**
+ * Se a data da próxima cobrança já passou, avança para o próximo ciclo
+ * (12 meses nos planos anuais, 1 mês nos demais), mantendo o dia do mês.
+ */
+export function proximaCobrancaAtual(a: Assinatura, hoje: string): Assinatura {
+  if (a.proximaCobranca >= hoje) return a;
+  const passo = /anual/i.test(a.ciclo) && !/rateado/i.test(a.ciclo) ? 12 : 1;
+  const [ano, mes, dia] = a.proximaCobranca.split('-').map(Number);
+  let data = a.proximaCobranca;
+  for (let k = passo; data < hoje && k <= 240; k += passo) {
+    const alvo = new Date(Date.UTC(ano, mes - 1 + k, 1));
+    const ultimoDia = new Date(Date.UTC(alvo.getUTCFullYear(), alvo.getUTCMonth() + 1, 0)).getUTCDate();
+    alvo.setUTCDate(Math.min(dia, ultimoDia));
+    data = alvo.toISOString().slice(0, 10);
+  }
+  return { ...a, proximaCobranca: data };
+}
+
 export function custosRecorrentes(lista: Assinatura[]) {
   const total = soma(lista, (a) => a.valorMensalBrl);
   const agrupar = (chave: (a: Assinatura) => string) => {

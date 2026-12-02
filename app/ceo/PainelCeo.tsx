@@ -11,7 +11,7 @@ import { BarrasConsumo, BarrasEmpilhadas, BarrasFinanceiro, BarrasH, LinhaCac } 
 import { Icone, type NomeIcone } from '@/components/Icone';
 import type { DadosCeo } from '@/lib/dados';
 import type { Assinatura } from '@/lib/tipos';
-import { dataBR, mesCurto, n, n1, n2, sinal } from '@/lib/formato';
+import { dataBR, diasEntre, mesCurto, n, n1, n2, sinal } from '@/lib/formato';
 import { METAS } from '@/lib/metas';
 
 const ABAS: { id: string; rotulo: string; icone: NomeIcone }[] = [
@@ -64,7 +64,9 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
   };
 
   const { atual: f, unit: u, custos: c, operacao: op } = dados;
-  const claude = dados.assinaturas.find((a) => a.ferramenta === 'Claude Team');
+  // Cobrança perto de vencer (hoje até 5 dias) aparece em destaque.
+  const vence = (iso: string) => { const d = diasEntre(op.hojeReal, iso); return d >= 0 && d <= 5; };
+  const quando = (iso: string) => { const d = diasEntre(op.hojeReal, iso); return d === 0 ? 'vence hoje' : d === 1 ? 'vence amanhã' : `vence em ${d} dias`; };
   // Serviços cobrados por uso com histórico mensal (ex.: Google Cloud).
   const consumo = dados.assinaturas.filter((a) => a.historico?.length);
   /** Inteiro quando não tem centavos (1.490), com centavos quando tem (83,19). */
@@ -190,7 +192,7 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
               <Cartao cor="blue" icone="layers" rotulo="IA (Claude)"><div className="ceo-big"><span className="ceo-unit">R$</span>{n(c.ia)}</div><div className="ceo-note"><b>{n1(c.totalMensal ? (c.ia / c.totalMensal) * 100 : 0)}</b>% do total mensal</div></Cartao>
               {c.proxima && (
                 <Cartao cor="amber" icone="calc" rotulo="Próxima cobrança">
-                  <div className="ceo-big">{dataBR(c.proxima.proximaCobranca).slice(0, 5)}</div>
+                  <div className="ceo-big"><span className={vence(c.proxima.proximaCobranca) ? 'ceo-vence' : undefined} title={vence(c.proxima.proximaCobranca) ? quando(c.proxima.proximaCobranca) : undefined}>{dataBR(c.proxima.proximaCobranca).slice(0, 5)}</span></div>
                   <div className="ceo-note">{c.proxima.ferramenta} · R$ <b>{valor(c.proxima.valorMensalBrl)}</b></div>
                 </Cartao>
               )}
@@ -199,26 +201,6 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
                 <div className="ceo-note">{c.cartoes.map((k) => <span key={k.final} className="ceo-tsub">{k.bandeira} •••• {k.final}: R$ <b>{valor(Math.round(k.total * 100) / 100)}</b>/mês · {k.servicos.join(', ')}</span>)}</div>
               </Cartao>
             </div>
-            {claude && (
-              <div className="ceo-card ceo-claude">
-                <div className="ceo-claude-main">
-                  <div className="ceo-label">Claude IA · plano Team</div>
-                  <div className="ceo-big"><span className="ceo-unit">R$</span>{n2(claude.valorMensalBrl)}<span className="ceo-unit">/mês</span></div>
-                  <div className="ceo-note">{claude.detalhe}{claude.projetado && <> · valor projetado conforme o dólar</>}</div>
-                </div>
-                <div className="ceo-claude-info">
-                  <div><div className="ceo-label">Próxima cobrança</div><b>{dataBR(claude.proximaCobranca)}</b>{claude.periodo && <span>renovação de {claude.periodo}</span>}</div>
-                  {claude.cartao && (
-                    <div className="ceo-cc">
-                      <div className="ceo-label">Cartão da cobrança</div>
-                      <b><span className="ceo-cc-logo" aria-hidden="true"><i /><i /></span>{claude.cartao.bandeira} •••• {claude.cartao.final}</b>
-                      <span>{claude.cartao.padrao ? 'Padrão · ' : ''}expira em {claude.cartao.validade}</span>
-                    </div>
-                  )}
-                  <div><div className="ceo-label">No ano</div><b>R$ {n(claude.valorMensalBrl * 12)}</b><span>{n1((claude.valorMensalBrl / c.totalMensal) * 100)}% das assinaturas</span></div>
-                </div>
-              </div>
-            )}
             {consumo.length > 0 && <GastoTodasContas lista={consumo} semHistorico={dados.assinaturas.filter((a) => !a.historico?.length)} />}
             <div className="ceo-grid-2">
               <div className="ceo-card"><h2 className="ceo-h3">Por categoria <small>R$ por mês</small></h2><BarrasH estilo="ceo" mostrarPct formato={(v) => `R$ ${valor(v)}`} itens={c.porCategoria.map((x) => ({ ...x, cor: '#8fc0ff' }))} /></div>
@@ -240,7 +222,7 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
                         onClick={() => setAberta((x) => (x === a.ferramenta ? null : a.ferramenta))}
                         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAberta((x) => (x === a.ferramenta ? null : a.ferramenta)); } }}>
                         <td className="ceo-chev" aria-hidden="true"><span>›</span></td>
-                        <td>{a.ferramenta}{a.detalhe && <small className="ceo-tsub">{a.detalhe}</small>}</td><td>{a.categoria}</td><td>{a.ciclo}</td><td className="num">{valor(a.valorOriginal)}</td><td>{a.moeda}</td><td className="num">{valor(a.valorMensalBrl)}{a.projetado && <small className="ceo-tsub">projetado</small>}</td><td>{dataBR(a.proximaCobranca)}</td><td>{a.cartao ? `${a.cartao.bandeira} •••• ${a.cartao.final}` : '—'}</td><td>{a.area}</td>
+                        <td>{a.ferramenta}{a.detalhe && <small className="ceo-tsub">{a.detalhe}</small>}</td><td>{a.categoria}</td><td>{a.ciclo}</td><td className="num">{valor(a.valorOriginal)}</td><td>{a.moeda}</td><td className="num">{valor(a.valorMensalBrl)}{a.projetado && <small className="ceo-tsub">projetado</small>}</td><td><span className={vence(a.proximaCobranca) ? 'ceo-vence' : undefined} title={vence(a.proximaCobranca) ? quando(a.proximaCobranca) : undefined}>{dataBR(a.proximaCobranca)}</span></td><td>{a.cartao ? `${a.cartao.bandeira} •••• ${a.cartao.final}` : '—'}</td><td>{a.area}</td>
                       </tr>,
                       aberta === a.ferramenta && (
                         <tr key={`${a.ferramenta}-det`} className="ceo-det"><td colSpan={10}>

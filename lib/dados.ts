@@ -47,7 +47,7 @@ export async function carregarOperacao() {
 export type DadosOperacao = Awaited<ReturnType<typeof carregarOperacao>>;
 
 export async function carregarCeo() {
-  const [operacao, financeiro, caixa, assinaturas, unit] = await Promise.all([
+  const [operacao, financeiro, caixa, gravadas, unit] = await Promise.all([
     carregarOperacao(),
     buscarFinanceiroMensal(),
     buscarCaixa(),
@@ -55,6 +55,8 @@ export async function carregarCeo() {
     buscarUnitEconomics(),
   ]);
   const resultado = ind.resultadoMensal(financeiro);
+  // Cobranças com data já vencida passam para o próximo ciclo (data de hoje em São Paulo).
+  const assinaturas = gravadas.map((a) => ind.proximaCobrancaAtual(a, operacao.hojeReal));
   const ultimo = financeiro[financeiro.length - 1];
   return {
     operacao,

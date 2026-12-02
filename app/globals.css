@@ -603,3 +603,6 @@ details.ceo-defs summary { cursor: pointer; color: var(--color-fg); }
 .gl-right form { display: contents; }
 .gl-live { white-space: nowrap; }
 @media (max-width: 700px) { .gl-right { flex-wrap: wrap; } }
+
+/* Cobrança perto de vencer (até 5 dias) */
+.ceo-vence { color: #fbbf4a; font-weight: 700; }
