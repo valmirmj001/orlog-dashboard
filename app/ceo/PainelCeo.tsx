@@ -228,7 +228,7 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
                 <h2 className="ceo-h3">Assinaturas <small>clique numa conta para ver os detalhes, editar ou excluir</small></h2>
                 <button type="button" className="ceo-btn" disabled={!podeEditar} onClick={() => { setAvisoConta(''); setEditando('nova'); }}>+ Incluir conta</button>
               </div>
-              {!podeEditar && <p className="ceo-aviso">Para incluir, editar ou excluir contas no site publicado, ative o <b>Upstash for Redis</b> em Vercel › Storage e faça um novo deploy.</p>}
+              {!podeEditar && <p className="ceo-aviso">Para incluir, editar ou excluir contas no site publicado, ative o <b>Upstash for Redis</b> em Vercel › Storage e faça um novo deploy. <small className="ceo-tsub">Variáveis de Redis encontradas no servidor: {dados.variaveisRedis.length ? dados.variaveisRedis.join(', ') : 'nenhuma'}.</small></p>}
               {avisoConta && <p className="ceo-aviso" role="status">{avisoConta}</p>}
               <div className="ceo-tablewrap">
                 <table className="ceo-table">

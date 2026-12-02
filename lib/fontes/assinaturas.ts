@@ -16,10 +16,25 @@ const ARQUIVO = path.join(process.cwd(), 'dados', 'assinaturas.json');
 
 export type Armazenamento = 'redis' | 'arquivo' | 'somente-leitura';
 
+// A integração da Vercel pode criar as variáveis com prefixo (ex.: STORAGE_KV_REST_API_URL),
+// então procura qualquer nome que termine com o sufixo esperado.
+const acha = (...sufixos: string[]) => {
+  for (const suf of sufixos) {
+    const nome = Object.keys(process.env).find((k) => (k === suf || k.endsWith('_' + suf)) && !k.includes('READ_ONLY') && process.env[k]);
+    if (nome) return { nome, valor: process.env[nome]! };
+  }
+  return null;
+};
+
 function redis() {
-  const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
-  return url && token ? { url, token } : null;
+  const url = acha('KV_REST_API_URL', 'UPSTASH_REDIS_REST_URL', 'REDIS_REST_URL');
+  const token = acha('KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN', 'REDIS_REST_TOKEN');
+  return url && token ? { url: url.valor, token: token.valor } : null;
+}
+
+/** Só os nomes das variáveis relacionadas a Redis/KV que o servidor enxerga (nunca os valores). */
+export function variaveisRedis() {
+  return Object.keys(process.env).filter((k) => /KV_|REDIS|UPSTASH/.test(k) && process.env[k]).sort();
 }
 
 export function armazenamento(): Armazenamento {
