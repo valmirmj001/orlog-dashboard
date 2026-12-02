@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useTransition } from 'react';
 import { sair } from '@/app/login/actions';
+import { excluirAssinatura } from './actions';
+import { FormAssinatura } from './FormAssinatura';
 import { COR_ETAPA, COR_STATUS } from '@/app/tv/PainelTv';
 import { Cena } from '@/components/Cena';
 import { atraso } from '@/components/escalas';
@@ -39,6 +41,19 @@ const cls = (ok: boolean, alerta = false) => (ok ? 'ceo-ok' : alerta ? 'ceo-warn
 export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) {
   const [aba, setAba] = useState('resumo');
   const [aberta, setAberta] = useState<string | null>(null);
+  // Cadastro de contas: 'nova' = incluir; Assinatura = editar.
+  const [editando, setEditando] = useState<Assinatura | 'nova' | null>(null);
+  const [excluindo, setExcluindo] = useState<string | null>(null);
+  const [avisoConta, setAvisoConta] = useState('');
+  const [removendo, iniciarRemocao] = useTransition();
+  const podeEditar = dados.armazenamento !== 'somente-leitura';
+  const fecharForm = useCallback(() => setEditando(null), []);
+  const confirmarExclusao = (a: Assinatura) =>
+    iniciarRemocao(async () => {
+      const res = await excluirAssinatura(a.id);
+      if (res.ok) { setExcluindo(null); setAberta(null); setAvisoConta(`${a.ferramenta} foi excluída.`); }
+      else setAvisoConta(res.erro);
+    });
   useEffect(() => {
     const h = window.location.hash.slice(1);
     if (ABAS.some((a) => a.id === h)) setAba(h);
@@ -209,7 +224,12 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
               <div className="ceo-card"><h2 className="ceo-h3">Por área responsável <small>R$ por mês</small></h2><BarrasH estilo="ceo" mostrarPct formato={(v) => `R$ ${valor(v)}`} itens={c.porArea.map((x) => ({ ...x, cor: '#b69bff' }))} /></div>
             </div>
             <div className="ceo-card">
-              <h2 className="ceo-h3">Assinaturas <small>clique numa conta para ver os detalhes · somente contas com dados reais das faturas</small></h2>
+              <div className="ceo-ass-top">
+                <h2 className="ceo-h3">Assinaturas <small>clique numa conta para ver os detalhes, editar ou excluir</small></h2>
+                <button type="button" className="ceo-btn" disabled={!podeEditar} onClick={() => { setAvisoConta(''); setEditando('nova'); }}>+ Incluir conta</button>
+              </div>
+              {!podeEditar && <p className="ceo-aviso">Para incluir, editar ou excluir contas no site publicado, ative o <b>Upstash for Redis</b> em Vercel › Storage e faça um novo deploy.</p>}
+              {avisoConta && <p className="ceo-aviso" role="status">{avisoConta}</p>}
               <div className="ceo-tablewrap">
                 <table className="ceo-table">
                   <thead><tr><th aria-label="Abrir detalhes" /><th>Serviço</th><th>Categoria</th><th>Cobrança</th><th className="num">Valor original</th><th>Moeda</th><th className="num">R$ / mês</th><th>Próxima cobrança</th><th>Cartão</th><th>Área</th></tr></thead>
@@ -222,7 +242,23 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
                         <td>{a.ferramenta}{a.detalhe && <small className="ceo-tsub">{a.detalhe}</small>}</td><td>{a.categoria}</td><td>{a.ciclo}</td><td className="num">{valor(a.valorOriginal)}</td><td>{a.moeda}</td><td className="num">{valor(a.valorMensalBrl)}{a.projetado && <small className="ceo-tsub">projetado</small>}</td><td>{dataBR(a.proximaCobranca)}</td><td>{a.cartao ? `${a.cartao.bandeira} •••• ${a.cartao.final}` : '—'}</td><td>{a.area}</td>
                       </tr>,
                       aberta === a.ferramenta && (
-                        <tr key={`${a.ferramenta}-det`} className="ceo-det"><td colSpan={10}>{a.historico?.length ? <ConsumoServico a={a} /> : <DetalheAssinatura a={a} total={c.totalMensal} />}</td></tr>
+                        <tr key={`${a.ferramenta}-det`} className="ceo-det"><td colSpan={10}>
+                          {a.historico?.length ? <ConsumoServico a={a} /> : <DetalheAssinatura a={a} total={c.totalMensal} />}
+                          <div className="ceo-det-acoes">
+                            {excluindo === a.id ? (
+                              <>
+                                <span>Excluir <b>{a.ferramenta}</b> dos custos recorrentes? Isso não pode ser desfeito.</span>
+                                <button type="button" className="ceo-btn ceo-btn-sec" onClick={() => setExcluindo(null)}>Cancelar</button>
+                                <button type="button" className="ceo-btn ceo-btn-perigo" disabled={removendo} onClick={() => confirmarExclusao(a)}>{removendo ? 'Excluindo…' : 'Sim, excluir'}</button>
+                              </>
+                            ) : (
+                              <>
+                                <button type="button" className="ceo-btn ceo-btn-sec" disabled={!podeEditar} onClick={() => { setAvisoConta(''); setEditando(a); }}>Editar</button>
+                                <button type="button" className="ceo-btn ceo-btn-sec ceo-btn-perigo-txt" disabled={!podeEditar} onClick={() => setExcluindo(a.id)}>Excluir</button>
+                              </>
+                            )}
+                          </div>
+                        </td></tr>
                       ),
                     ])}
                   </tbody>
@@ -312,6 +348,13 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
         </details>
       </div>
       <div className="gl-sample">Dados de exemplo · acesso restrito ao CEO</div>
+      {editando && (
+        <FormAssinatura
+          conta={editando === 'nova' ? null : editando}
+          categorias={[...new Set(dados.assinaturas.map((a) => a.categoria))]}
+          aoFechar={fecharForm}
+        />
+      )}
     </div>
   );
 }

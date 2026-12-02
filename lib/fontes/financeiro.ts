@@ -1,4 +1,5 @@
 // DADOS DE EXEMPLO (fictícios). Substitua o corpo das funções pela chamada à API real.
+import { lerAssinaturas } from '@/lib/fontes/assinaturas';
 import type { Assinatura, Caixa, FinanceiroMes, UnitMes } from '@/lib/tipos';
 
 /**
@@ -18,7 +19,7 @@ export async function buscarCaixa(): Promise<Caixa> {
 }
 
 export async function buscarAssinaturas(): Promise<Assinatura[]> {
-  return ASSINATURAS;
+  return lerAssinaturas();
 }
 
 export async function buscarUnitEconomics(): Promise<UnitMes[]> {
@@ -155,81 +156,6 @@ const CAIXA: Caixa = {
   "contasPagar30d": 236000
 };
 
-// Somente assinaturas reais, com os dados das faturas. Inclua as demais conforme chegarem.
-const ASSINATURAS: Assinatura[] = [
-  {
-    // Fatura da Anthropic: 22 × Team plan Standard a R$ 138,00 por mês.
-    ferramenta: 'Claude Team',
-    categoria: 'IA',
-    ciclo: 'Mensal',
-    valorOriginal: 3036,
-    moeda: 'BRL',
-    valorMensalBrl: 3036,
-    proximaCobranca: '2026-12-27',
-    area: 'Toda a empresa',
-    detalhe: '22 usuários × R$ 138,00 (plano Team Standard)',
-    periodo: '27/12/2026 a 27/01/2027',
-    cartao: { bandeira: 'Mastercard', final: '0886', padrao: true, validade: '10/2034' },
-    projetado: true,
-  },
-  {
-    // Google Workspace: R$ 490,00 por mês (valor atual informado). Histórico = transações do painel do Google (set e out R$ 294,00; nov R$ 382,20).
-    ferramenta: 'Google Workspace',
-    categoria: 'Produtividade',
-    ciclo: 'Mensal (plano flexível)',
-    valorOriginal: 490,
-    moeda: 'BRL',
-    valorMensalBrl: 490,
-    proximaCobranca: '2026-12-01',
-    area: 'Toda a empresa',
-    detalhe: 'Business Standard · plano flexível · orlogsolucoes.com.br',
-    cartao: { bandeira: 'Mastercard', final: '1771', padrao: true, validade: '11/2033' },
-    historico: [
-      { mes: '2026-09', valor: 294 },
-      { mes: '2026-10', valor: 294 },
-      { mes: '2026-11', valor: 382.2 },
-    ],
-  },
-  {
-    // Faturamento do Google Cloud (cobrança por uso). Valor mensal = último mês fechado.
-    ferramenta: 'Google Cloud',
-    categoria: 'Infraestrutura',
-    ciclo: 'Variável (por uso)',
-    valorOriginal: 2627.58,
-    moeda: 'BRL',
-    valorMensalBrl: 2627.58,
-    proximaCobranca: '2026-12-01',
-    area: 'Desenvolvimento',
-    detalhe: 'Consumo de out/26 · novembro previsto em R$ 2,67 mil',
-    cartao: { bandeira: 'Mastercard', final: '1771', padrao: true, validade: '11/2033' },
-    historico: [
-      { mes: '2026-06', valor: 2489.35, calculado: true },
-      { mes: '2026-07', valor: 2570.92, economia: 56.95 },
-      { mes: '2026-08', valor: 2591.04, economia: 56.29 },
-      { mes: '2026-09', valor: 2495.84, economia: 55.86 },
-      { mes: '2026-10', valor: 2627.58, economia: 57.36 },
-    ],
-    previsao: { mes: '2026-11', valor: 2670 },
-  },
-  {
-    // Painel da Cloudfy: plano Cloud Advanced, ativo desde 24/09/2026.
-    ferramenta: 'Cloudfy (n8n)',
-    categoria: 'Automação',
-    ciclo: 'Mensal',
-    valorOriginal: 83.19,
-    moeda: 'BRL',
-    valorMensalBrl: 83.19,
-    proximaCobranca: '2026-12-24',
-    area: 'Desenvolvimento',
-    detalhe: 'Cloud Advanced · ativa desde 24/09/2026 · ciclo atual 24/11 a 24/12',
-    cartao: { bandeira: 'Mastercard', final: '1771', padrao: false, validade: '11/2033' },
-    historico: [
-      { mes: '2026-09', valor: 83.19 },
-      { mes: '2026-10', valor: 83.19 },
-      { mes: '2026-11', valor: 83.19 },
-    ],
-  },
-];
 
 const UNIT: UnitMes[] = [
   {

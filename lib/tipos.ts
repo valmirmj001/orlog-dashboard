@@ -96,6 +96,8 @@ export type FinanceiroMes = {
 export type Caixa = { data: string; saldoCaixa: number; contasReceber30d: number; contasPagar30d: number };
 
 export type Assinatura = {
+  /** Identificador estável (usado para editar e excluir). */
+  id: string;
   ferramenta: string;
   categoria: string;
   ciclo: string;

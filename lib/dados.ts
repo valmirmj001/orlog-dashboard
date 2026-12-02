@@ -3,6 +3,7 @@ import { buscarResumoCappta, buscarTpvPorDia } from '@/lib/fontes/cappta';
 import { buscarFunil, buscarResumoCrm } from '@/lib/fontes/crm';
 import { buscarAssinaturas, buscarCaixa, buscarFinanceiroMensal, buscarUnitEconomics } from '@/lib/fontes/financeiro';
 import { buscarCampanhas, buscarLeadsPorDia } from '@/lib/fontes/marketing';
+import { armazenamento } from '@/lib/fontes/assinaturas';
 import { buscarProjetos } from '@/lib/fontes/projetos';
 import { buscarSuporte } from '@/lib/fontes/suporte';
 import * as ind from '@/lib/indicadores';
@@ -65,6 +66,8 @@ export async function carregarCeo() {
     assinaturas: [...assinaturas].sort((a, b) => b.valorMensalBrl - a.valorMensalBrl),
     custos: ind.custosRecorrentes(assinaturas),
     unit: ind.unitEconomics(unit),
+    /** Onde as assinaturas são gravadas (define se o CEO pode editar). */
+    armazenamento: armazenamento(),
   };
 }
 export type DadosCeo = Awaited<ReturnType<typeof carregarCeo>>;
