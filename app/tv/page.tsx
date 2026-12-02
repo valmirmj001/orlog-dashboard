@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Orlog · Painel da Operação' };
 export const dynamic = 'force-dynamic';
 
 export default async function PaginaTv() {
-  await exigirAcesso('tv');
+  const sessao = await exigirAcesso('tv');
   const dados = await carregarOperacao();
-  return <PainelTv dados={dados} />;
+  return <PainelTv dados={dados} papel={sessao.papel} />;
 }

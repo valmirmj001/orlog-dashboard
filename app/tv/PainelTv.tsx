@@ -7,7 +7,9 @@ import { atraso } from '@/components/escalas';
 import { Anel, BarrasH, BarrasLeads, Sparkline } from '@/components/Graficos';
 import { Icone, type NomeIcone } from '@/components/Icone';
 import { Relogio, Saudacao } from '@/components/Relogio';
+import { sair } from '@/app/login/actions';
 import type { DadosOperacao } from '@/lib/dados';
+import type { Papel } from '@/lib/sessao';
 import type { AtendenteSuporte, Projeto, StatusEscopo, SuporteMaquininha, SuportePagamentos } from '@/lib/tipos';
 import { dataBR, diaMes, diasEntre, n, n1, n2, sinal } from '@/lib/formato';
 import { ATUALIZAR_DADOS_MS, METAS, TEMPO_POR_TELA_MS } from '@/lib/metas';
@@ -31,7 +33,7 @@ export function prazoPendencia(prazo: string | null, hoje: string) {
 }
 export const COR_ETAPA: Record<string, string> = { 'Em espera': '#fbbf4a', 'Em conversação': '#6aa6ff', Qualificados: '#4ade9a', 'Não qualificados': 'rgba(255,255,255,.35)', Recuperados: '#5ee0f2' };
 
-export function PainelTv({ dados }: { dados: DadosOperacao }) {
+export function PainelTv({ dados, papel }: { dados: DadosOperacao; papel: Papel }) {
   const router = useRouter();
   const [tela, setTela] = useState(0);
   const [pausado, setPausado] = useState(false);
@@ -189,6 +191,12 @@ export function PainelTv({ dados }: { dados: DadosOperacao }) {
           <button className="gl-round" aria-pressed={pausado} aria-label={pausado ? 'Retomar a rotação das telas' : 'Pausar a rotação das telas'} onClick={() => setPausado((p) => !p)}>
             <Icone nome={pausado ? 'play' : 'pause'} />
           </button>
+          {papel === 'ceo' && (
+            <a className="gl-sair" href="/ceo"><Icone nome="chart" />Painel do CEO</a>
+          )}
+          <form action={sair}>
+            <button className="gl-sair" type="submit"><Icone nome="sair" />Sair</button>
+          </form>
           <div className="gl-avatar" aria-hidden="true">OR</div>
         </div>
       </header>

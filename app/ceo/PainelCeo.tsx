@@ -82,8 +82,9 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
           </div>
           <div className="gl-right">
             <span className="gl-live gl-glass" style={{ color: 'var(--gl-fg)' }} title={email}>🔒 Acesso restrito</span>
+            <a className="gl-sair" href="/tv"><Icone nome="tv" />Painel da TV</a>
             <form action={sair}>
-              <button className="gl-sair" type="submit">Sair</button>
+              <button className="gl-sair" type="submit"><Icone nome="sair" />Sair</button>
             </form>
           </div>
         </div>

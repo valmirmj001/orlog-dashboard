@@ -596,3 +596,10 @@ details.ceo-defs summary { cursor: pointer; color: var(--color-fg); }
 .ceo-erro { margin: 0; color: #ffb3c0; background: rgba(229,72,77,.16); border: 1px solid rgba(229,72,77,.4); border-radius: 10px; padding: 8px 12px; font-size: .9rem; }
 .ceo-modal-acoes { display: flex; justify-content: flex-end; gap: 10px; position: sticky; bottom: -22px; background: #241f1c; padding: 10px 0 2px; }
 @media (max-width: 600px) { .ceo-campos { grid-template-columns: 1fr; } .ceo-hist-l { grid-template-columns: 1fr 1fr; } }
+.gl-sair { text-decoration: none; white-space: nowrap; }
+.gl-sair .gl-i { width: 1.15em; height: 1.15em; }
+.gl-sair:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#tv .gl-sair { font-size: clamp(12px, .85cqw, 17px); padding: clamp(6px, .5cqw, 10px) clamp(12px, 1cqw, 18px); }
+.gl-right form { display: contents; }
+.gl-live { white-space: nowrap; }
+@media (max-width: 700px) { .gl-right { flex-wrap: wrap; } }
