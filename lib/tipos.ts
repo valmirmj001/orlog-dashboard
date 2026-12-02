@@ -58,6 +58,8 @@ export type Projeto = {
   pendencia: { texto: string; comQuem: string; prazo: string | null; impacto: Impacto };
   /** Data dos registros mais recentes da equipe usados na atualização. */
   registrosAte: string;
+  /** Sugestão à diretoria do relatório executivo (aparece no detalhe do projeto). */
+  sugestaoDiretoria?: string;
   fonte: string;
   /** Etapas ou marcos do projeto, na ordem do plano (aparecem no detalhe do projeto). */
   etapas?: { nome: string; status: StatusEscopo; quando: string }[];

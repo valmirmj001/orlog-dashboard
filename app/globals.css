@@ -553,3 +553,4 @@ details.ceo-defs summary { cursor: pointer; color: var(--color-fg); }
 @media (prefers-reduced-motion: no-preference) { .ceo-det .ceo-cons { animation: glUp .45s cubic-bezier(.2,.8,.2,1) backwards; } }
 .ceo-chev span { display: inline-block; transition: transform .2s ease; }
 .ceo-row-btn.is-open .ceo-chev span { transform: rotate(90deg); }
+.gl-pd-sug { font-weight: 600; }

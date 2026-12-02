@@ -681,6 +681,7 @@ function DetalheProjeto({ pr, d, seletor }: { pr: Projeto; d: DadosOperacao; sel
             <div className="gl-pd-l">Risco principal</div>
             <div className="gl-pd-txt">{pr.riscoPrincipal}</div>
             {pr.destaque && <><div className="gl-pd-l gl-pd-gap">Destaque</div><div className="gl-pd-txt gl-warn">{pr.destaque}</div></>}
+            {pr.sugestaoDiretoria && <><div className="gl-pd-l gl-pd-gap">Sugestão à diretoria</div><div className="gl-pd-txt gl-pd-sug">{pr.sugestaoDiretoria}</div></>}
           </div>
           {!!pr.foraEscopo?.length && (
             <div className="gl-card gl-glass">
