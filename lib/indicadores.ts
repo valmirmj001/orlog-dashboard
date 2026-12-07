@@ -1,5 +1,5 @@
 // Cálculo dos indicadores a partir dos dados brutos. Mesmas fórmulas do protótipo.
-import { METAS } from '@/lib/metas';
+import { METAS, METAS_TPV } from '@/lib/metas';
 import type { Assinatura, Caixa, Campanha, CapptaRede, CapptaResumo, CrmResumo, FinanceiroMes, Projeto, SuporteResumo, TpvDia, UnitMes } from '@/lib/tipos';
 
 const soma = <T,>(lista: T[], f: (x: T) => number) => lista.reduce((s, x) => s + f(x), 0);
@@ -50,7 +50,13 @@ export function kpiRede(r: CapptaRede) {
   const i = Math.max(0, m.findIndex((x) => x.mes === r.mesReferencia));
   const a = m[i], b = m[i - 1], c = m[i - 2];
   const aprov = (x: typeof a) => r1((x.transacoes / Math.max(1, x.transacoes + x.recusadas)) * 100);
+  // Meta: a do mês seguinte ao de referência (se houver), senão a do próprio mês.
+  const [ano, mm] = r.mesReferencia.split('-').map(Number);
+  const prox = `${mm === 12 ? ano + 1 : ano}-${String(mm === 12 ? 1 : mm + 1).padStart(2, '0')}`;
+  const mesMeta = METAS_TPV[prox] ? prox : METAS_TPV[r.mesReferencia] ? r.mesReferencia : null;
+  const meta = mesMeta ? { mes: mesMeta, valor: METAS_TPV[mesMeta], crescimentoPct: r1((METAS_TPV[mesMeta] / a.tpv - 1) * 100) } : null;
   return {
+    meta,
     mes: a,
     ant: b,
     varTpvPct: b ? r1((a.tpv / b.tpv - 1) * 100) : 0,

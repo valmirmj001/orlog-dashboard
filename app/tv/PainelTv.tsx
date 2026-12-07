@@ -192,6 +192,9 @@ export function PainelTv({ dados, papel }: { dados: DadosOperacao; papel: Papel 
           <button className="gl-round" aria-pressed={pausado} aria-label={pausado ? 'Retomar a rotação das telas' : 'Pausar a rotação das telas'} onClick={() => setPausado((p) => !p)}>
             <Icone nome={pausado ? 'play' : 'pause'} />
           </button>
+          <button className="gl-sair" type="button" onClick={() => window.location.reload()} title="Recarregar a página (traz telas e dados novos)">
+            <Icone nome="atualizar" />Atualizar
+          </button>
           {papel === 'ceo' && (
             <a className="gl-sair" href="/ceo"><Icone nome="chart" />Painel do CEO</a>
           )}
@@ -257,7 +260,7 @@ function TelaGeral({ d }: { d: DadosOperacao }) {
         <div>
           <h1 className="gl-h1"><Saudacao nome="time Orlog" /></h1>
           <p className="gl-lede">
-            A rede Cappta fez R$ <b>{n2(kr.mes.tpv / 1e6)} mi</b> de TPV em {mesCurto(kr.mes.mes)} (<b className={kr.varTpvPct >= 0 ? 'gl-ok' : 'gl-bad'}>{sinal(kr.varTpvPct, n1)}%</b>), o custo por lead qualificado está em R${' '}
+            A rede Cappta fez R$ <b>{n2(kr.mes.tpv / 1e6)} mi</b> de TPV em {mesCurto(kr.mes.mes)} (<b className={kr.varTpvPct >= 0 ? 'gl-ok' : 'gl-bad'}>{sinal(kr.varTpvPct, n1)}%</b>){kr.meta && <> e a meta de {mesCurto(kr.meta.mes)} é R$ <b className="gl-warn">{n2(kr.meta.valor / 1e6)} mi</b></>}, o custo por lead qualificado está em R${' '}
             <b className={cplOk ? 'gl-ok' : 'gl-bad'}>{n(m.cplQualificado)}</b> {cplOk ? '(dentro da meta)' : '(acima da meta)'} e <b className="gl-warn">{n(p.emAtencao)}</b> de {n(p.total)} projetos pedem atenção.
           </p>
         </div>
@@ -288,6 +291,7 @@ function TelaGeral({ d }: { d: DadosOperacao }) {
             </div>
             <Sparkline valores={d.rede.mensal.map((x) => x.tpv)} cor="#4ade9a" />
           </div>
+          {kr.meta && <div className="gl-h1-sub">Meta de {mesCurto(kr.meta.mes)}: <b className="gl-warn">R$ {n2(kr.meta.valor / 1e6)} mi</b> (+{n1(kr.meta.crescimentoPct)}%)</div>}
         </Kpi>
         <Kpi cor="violet" icone="store" rotulo={`ECs ativos · ${mesCurto(kr.mes.mes)}`}>
           <div className="gl-kpi-val">{n(kr.mes.ecsAtivos)}</div>
@@ -448,10 +452,10 @@ function TelaRede({ d }: { d: DadosOperacao }) {
       <div className="gl-grid-main">
         <div className="gl-card gl-glass">
           <div className="gl-ch">
-            <div><h3>TPV por mês</h3><p>Vendas aprovadas na rede · {mesCurto(r.mensal[0].mes)} a {nomeMes}</p></div>
-            <span className="gl-pill ok"><b>{n(mes.credenciados)}</b> credenciados em {nomeMes}</span>
+            <div><h3>TPV por mês</h3><p>Vendas aprovadas na rede · {mesCurto(r.mensal[0].mes)} a {nomeMes}{k.meta ? ` · meta de ${mesCurto(k.meta.mes)}` : ''}</p></div>
+            {k.meta && <span className="gl-pill warn">Meta {mesCurto(k.meta.mes)}: <b>R$ {n2(k.meta.valor / 1e6)} mi</b> · +{n1(k.meta.crescimentoPct)}% sobre {nomeMes}</span>}
           </div>
-          <BarrasMes dados={r.mensal.map((x) => ({ mes: x.mes, valor: x.tpv, destaque: x.mes === mes.mes }))} />
+          <BarrasMes meta={k.meta} dados={r.mensal.map((x) => ({ mes: x.mes, valor: x.tpv, destaque: x.mes === mes.mes }))} />
         </div>
         <div className="gl-card gl-glass">
           <div className="gl-ch"><div><h3>Marketplaces</h3><p>TPV em {nomeMes} e variação sobre o mês anterior</p></div><span className="gl-pill"><b>{n(mks.length)}</b> com vendas</span></div>

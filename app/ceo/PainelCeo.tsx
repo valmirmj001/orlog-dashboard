@@ -143,7 +143,7 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
             <div className="ceo-grid">
               <Cartao cor="green" icone="dollar" rotulo={`TPV · rede Cappta · ${mesCurto(kr.mes.mes)}`}>
                 <div className="ceo-big"><span className="ceo-unit">R$</span>{n2(kr.mes.tpv / 1e6)}<span className="ceo-unit">mi</span></div>
-                <div className="ceo-note"><b className={cls(kr.varTpvPct >= 0)}>{sinal(kr.varTpvPct, n1)}%</b> sobre {kr.ant ? mesCurto(kr.ant.mes) : 'o mês anterior'} · {n(kr.mes.transacoes)} vendas</div>
+                <div className="ceo-note"><b className={cls(kr.varTpvPct >= 0)}>{sinal(kr.varTpvPct, n1)}%</b> sobre {kr.ant ? mesCurto(kr.ant.mes) : 'o mês anterior'}{kr.meta && <> · meta {mesCurto(kr.meta.mes)}: <b className="ceo-warn">R$ {n2(kr.meta.valor / 1e6)} mi</b></>}</div>
               </Cartao>
               <Cartao cor="violet" icone="store" rotulo={`ECs ativos · ${mesCurto(kr.mes.mes)}`}>
                 <div className="ceo-big">{n(kr.mes.ecsAtivos)}</div>
@@ -292,8 +292,8 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
             </div>
             <div className="ceo-grid-2">
               <div className="ceo-card">
-                <h2 className="ceo-h3">TPV por mês <small>rede Cappta · {mesCurto(op.rede.mensal[0].mes)} a {mesCurto(kr.mes.mes)}</small></h2>
-                <BarrasMes dados={op.rede.mensal.map((x) => ({ mes: x.mes, valor: x.tpv, destaque: x.mes === kr.mes.mes }))} />
+                <h2 className="ceo-h3">TPV por mês <small>rede Cappta · {mesCurto(op.rede.mensal[0].mes)} a {mesCurto(kr.mes.mes)}{kr.meta ? ` · meta de ${mesCurto(kr.meta.mes)}: R$ ${n2(kr.meta.valor / 1e6)} mi (+${n1(kr.meta.crescimentoPct)}%)` : ''}</small></h2>
+                <BarrasMes meta={kr.meta} dados={op.rede.mensal.map((x) => ({ mes: x.mes, valor: x.tpv, destaque: x.mes === kr.mes.mes }))} />
               </div>
               <div className="ceo-card">
                 <h2 className="ceo-h3">TPV por marketplace <small>{mesCurto(kr.mes.mes)}</small></h2>

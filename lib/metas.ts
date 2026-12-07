@@ -14,6 +14,11 @@ export const METAS = {
   ltvCacMinimo: 3,
 } as const;
 
+/** Meta de TPV da rede Cappta por mês (AAAA-MM → R$). Inclua aqui as metas dos próximos meses. */
+export const METAS_TPV: Record<string, number> = {
+  '2026-12': 13000000,
+};
+
 /** Tempo que cada tela fica no ar na TV (ms). */
 export const TEMPO_POR_TELA_MS = 30000;
 

@@ -629,3 +629,25 @@ details.ceo-defs summary { cursor: pointer; color: var(--color-fg); }
   .gl-rd-mkl { grid-template-columns: minmax(0, 1fr) auto auto; }
   .gl-rd-mkl .gl-btrack, .gl-rd-ecs { display: none; }
 }
+
+/* ---------- TPV por mês: animação (barras sobem, linha se desenha, meta pulsa) ---------- */
+.gl-mes { min-height: 330px; }
+.gl-tm-brilho { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .gl-tm-area { animation: glFade 1.2s ease 1.5s backwards; }
+  .gl-tm-linha { stroke-dasharray: 1; stroke-dashoffset: 1; animation: glDraw 1.3s cubic-bezier(.4,0,.2,1) 1.5s forwards; }
+  .gl-tm-ponto { transform-box: fill-box; transform-origin: center; animation: glPop .5s cubic-bezier(.2,.9,.3,1.6) backwards; animation-delay: calc(1.5s + var(--i, 0) * .2s); }
+  .gl-tm-var { animation: glFade .5s ease backwards; animation-delay: calc(1.6s + var(--i, 0) * .2s); }
+  .gl-tm-metalinha { animation: glFade .8s ease 2.6s backwards; }
+  .gl-tm-fantasma { animation: glFade .7s ease 2.7s backwards, glTmPulso 2.4s ease-in-out 3.4s infinite; }
+  .gl-tm-rumo { animation: glFade .6s ease 3s backwards; }
+  .gl-tm-rumo path:first-child { animation: glTmFluxo 1s linear infinite; }
+  .gl-tm-brilho { animation: glTmBrilho 3.2s ease-in-out 3.2s infinite; }
+  .gl-tm-dest { filter: drop-shadow(0 0 10px rgba(74,222,154,.55)); }
+}
+@keyframes glTmPulso { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@keyframes glTmFluxo { to { stroke-dashoffset: -22; } }
+@keyframes glTmBrilho { 0% { opacity: 0; transform: translateY(40px); } 15% { opacity: 1; } 60% { opacity: 0; transform: translateY(-260px); } 100% { opacity: 0; transform: translateY(-260px); } }
+/* Fire TV: sem sombras e brilho contínuo (economiza processamento) */
+#tv.is-tv .gl-tm-dest { filter: none; }
+#tv.is-tv .gl-tm-brilho { animation: none; }

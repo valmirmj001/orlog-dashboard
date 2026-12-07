@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { atraso, caminho, eixo, linear } from '@/components/escalas';
 import { useLargura } from '@/components/useLargura';
 import { diaMes, mesCurto, mi, n, n1, n2 } from '@/lib/formato';
@@ -404,37 +404,136 @@ export function BarrasEmpilhadas({ meses, series }: {
   );
 }
 
-/* ---------------- TPV por mês (barras verticais, painel da TV) ---------------- */
-export function BarrasMes({ dados, cor = '#4ade9a' }: { dados: { mes: string; valor: number; destaque?: boolean }[]; cor?: string }) {
+/* ---------------- TPV por mês (barras animadas com meta) ---------------- */
+
+/** Progresso 0→1 de uma animação de entrada (fica em 1 quando o usuário pede menos movimento). */
+function useProgresso(duracaoMs: number, atrasoMs = 0) {
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setT(1); return; }
+    let raf = 0;
+    const ini = performance.now() + atrasoMs;
+    const passo = (agora: number) => {
+      const p = Math.min(1, Math.max(0, (agora - ini) / duracaoMs));
+      setT(p);
+      if (p < 1) raf = requestAnimationFrame(passo);
+    };
+    raf = requestAnimationFrame(passo);
+    return () => cancelAnimationFrame(raf);
+  }, [duracaoMs, atrasoMs]);
+  return t;
+}
+const suave = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+
+export function BarrasMes({ dados, cor = '#4ade9a', meta }: {
+  dados: { mes: string; valor: number; destaque?: boolean }[];
+  cor?: string;
+  /** Meta de um mês: se o mês ainda não tem dado, aparece como barra "fantasma" à direita. */
+  meta?: { mes: string; valor: number } | null;
+}) {
   const [ref, W] = useLargura<HTMLDivElement>();
-  const H = 300, m = { t: 46, r: 8, b: 30, l: 8 };
-  const max = Math.max(1, ...dados.map((d) => d.valor)) * 1.05;
+  const id = useId().replace(/:/g, '');
+  const t = useProgresso(1500, 250);
+  const fantasma = meta && !dados.some((d) => d.mes === meta.mes) ? meta : null;
+  const cols = [...dados.map((d) => ({ ...d, ehMeta: false })), ...(fantasma ? [{ mes: fantasma.mes, valor: fantasma.valor, destaque: false, ehMeta: true }] : [])];
+  const H = 330, m = { t: 72, r: 10, b: 34, l: 10 };
+  const max = Math.max(1, ...cols.map((c) => c.valor), meta?.valor ?? 0) * 1.04;
   const y = linear(0, max, H - m.b, m.t);
-  const banda = (W - m.l - m.r) / Math.max(1, dados.length);
-  const bw = Math.min(88, banda * 0.58);
-  const fs = Math.max(10, Math.min(15, banda / 4.8)); // texto acompanha a largura das barras
+  const banda = (W - m.l - m.r) / Math.max(1, cols.length);
+  const bw = Math.min(84, banda * 0.56);
+  const fs = Math.max(10, Math.min(16, banda / 4.6));
   const xc = (i: number) => m.l + i * banda + banda / 2;
+  const topos: [number, number][] = dados.map((d, i) => [xc(i), y(d.valor)]);
+  const area = topos.length > 1 ? `${caminho(topos)}L${topos[topos.length - 1][0]},${y(0)}L${topos[0][0]},${y(0)}Z` : '';
+  const ultimo = dados[dados.length - 1];
+  const iMeta = fantasma ? cols.length - 1 : meta ? dados.findIndex((d) => d.mes === meta.mes) : -1;
+  const faltaPct = meta && ultimo ? ((meta.valor - ultimo.valor) / ultimo.valor) * 100 : 0;
   return (
     <div className="gl-chart gl-mes" ref={ref}>
-      <svg viewBox={`0 0 ${W} ${H}`} height={H} role="img" aria-label="TPV por mês">
+      <svg viewBox={`0 0 ${W} ${H}`} height={H} role="img" aria-label={`TPV por mês${meta ? ` e meta de ${mesCurto(meta.mes)}` : ''}`}>
+        <defs>
+          <linearGradient id={`b${id}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={cor} stopOpacity=".95" /><stop offset="1" stopColor={cor} stopOpacity=".18" />
+          </linearGradient>
+          <linearGradient id={`bd${id}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#b8ffd9" /><stop offset=".35" stopColor={cor} /><stop offset="1" stopColor={cor} stopOpacity=".35" />
+          </linearGradient>
+          <linearGradient id={`a${id}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={cor} stopOpacity=".28" /><stop offset="1" stopColor={cor} stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id={`brilho${id}`} x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset=".5" stopColor="#fff" stopOpacity=".55" /><stop offset="1" stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
+          <pattern id={`h${id}`} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="8" stroke="#ffd88a" strokeOpacity=".35" strokeWidth="3" />
+          </pattern>
+          <clipPath id={`c${id}`}>
+            {dados.map((d, i) => d.destaque && <rect key={d.mes} x={xc(i) - bw / 2} width={bw} y={y(d.valor)} height={y(0) - y(d.valor)} rx={10} />)}
+          </clipPath>
+        </defs>
+
         <line x1={m.l} x2={W - m.r} y1={y(0)} y2={y(0)} stroke="rgba(255,255,255,.18)" />
-        {dados.map((d, i) => {
+
+        {/* linha da meta atravessando o gráfico */}
+        {meta && (
+          <g className="gl-tm-metalinha">
+            <line x1={m.l} x2={W - m.r} y1={y(meta.valor)} y2={y(meta.valor)} stroke="#ffd88a" strokeOpacity=".55" strokeDasharray="6 7" />
+            <text x={m.l + 2} y={y(meta.valor) - 8} style={{ fill: '#ffd88a', fontSize: fs * 0.82, fontWeight: 600 }}>Meta {mesCurto(meta.mes)} · R$ {n2(meta.valor / 1e6)} mi</text>
+          </g>
+        )}
+
+        {area && <path className="gl-tm-area" d={area} fill={`url(#a${id})`} />}
+
+        {cols.map((c, i) => {
+          if (c.ehMeta) {
+            return (
+              <g key={c.mes} className="gl-tm-fantasma" style={atraso(i)}>
+                <rect x={xc(i) - bw / 2} width={bw} y={y(c.valor)} height={y(0) - y(c.valor)} rx={10} fill={`url(#h${id})`} stroke="#ffd88a" strokeWidth={2} strokeDasharray="7 6" />
+                <text x={xc(i)} y={y(c.valor) - fs * 1.85} textAnchor="middle" style={{ fill: '#ffd88a', fontSize: fs, fontWeight: 700 }}>META</text>
+                <text x={xc(i)} y={y(c.valor) - fs * 0.6} textAnchor="middle" style={{ fill: '#fff', fontSize: fs, fontWeight: 600 }}>{n2(c.valor / 1e6)} mi</text>
+                <text x={xc(i)} y={H - 10} textAnchor="middle" style={{ fill: '#ffd88a', fontSize: fs * 0.93, fontWeight: 600 }}>{mesCurto(c.mes)}</text>
+              </g>
+            );
+          }
           const ant = dados[i - 1];
-          const v = ant && ant.valor ? ((d.valor - ant.valor) / ant.valor) * 100 : null;
+          const v = ant && ant.valor ? ((c.valor - ant.valor) / ant.valor) * 100 : null;
+          // contagem: cada barra começa um pouco depois da anterior
+          const p = suave((t - i * 0.07) / 0.55);
           return (
-            <g key={d.mes}>
-              <rect className="gl-a-bar" style={atraso(i)} x={xc(i) - bw / 2} width={bw} y={y(d.valor)} height={y(0) - y(d.valor)} rx={8}
-                fill={cor} fillOpacity={d.destaque ? 0.95 : 0.4} />
-              <text x={xc(i)} y={y(d.valor) - (v === null ? 10 : fs * 1.75)} textAnchor="middle" style={{ fill: '#fff', fontSize: fs, fontWeight: 600 }}>{n2(d.valor / 1e6)} mi</text>
+            <g key={c.mes}>
+              <rect className={c.destaque ? 'gl-tm-dest' : undefined} x={xc(i) - bw / 2} width={bw} y={y(c.valor * p)} height={Math.max(0, y(0) - y(c.valor * p))} rx={10}
+                fill={c.destaque ? `url(#bd${id})` : `url(#b${id})`} />
+              <text x={xc(i)} y={y(c.valor * p) - (v === null ? fs * 1.1 : fs * 2.3)} textAnchor="middle" style={{ fill: '#fff', fontSize: fs, fontWeight: 600, opacity: p > 0 ? 1 : 0 }}>{n2((c.valor * p) / 1e6)} mi</text>
               {v !== null && (
-                <text x={xc(i)} y={y(d.valor) - 9} textAnchor="middle" style={{ fill: v >= 0 ? '#4ade9a' : '#ff8aa0', fontSize: fs * 0.87, fontWeight: 600 }}>
+                <text className="gl-tm-var" style={{ ...atraso(i), fill: v >= 0 ? '#4ade9a' : '#ff8aa0', fontSize: fs * 0.85, fontWeight: 700 }} x={xc(i)} y={y(c.valor) - fs * 1.05} textAnchor="middle">
                   {v >= 0 ? '▲' : '▼'} {n1(Math.abs(v))}%
                 </text>
               )}
-              <text x={xc(i)} y={H - 8} textAnchor="middle" style={{ fill: d.destaque ? '#fff' : 'var(--gl-muted)', fontSize: fs * 0.93, fontWeight: d.destaque ? 600 : 400 }}>{mesCurto(d.mes)}</text>
+              <text x={xc(i)} y={H - 10} textAnchor="middle" style={{ fill: c.destaque ? '#fff' : 'var(--gl-muted)', fontSize: fs * 0.93, fontWeight: c.destaque ? 700 : 400 }}>{mesCurto(c.mes)}</text>
             </g>
           );
         })}
+
+        {/* brilho subindo na barra do mês de referência */}
+        <rect className="gl-tm-brilho" clipPath={`url(#c${id})`} x={0} width={W} y={y(0) - 90} height={90} fill={`url(#brilho${id})`} />
+
+        {/* linha de tendência desenhando sobre os topos, com pontos */}
+        {topos.length > 1 && <path className="gl-tm-linha" d={caminho(topos)} pathLength={1} fill="none" stroke="#eafff4" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />}
+        {topos.map(([x, yy], i) => (
+          <circle key={i} className="gl-tm-ponto" style={atraso(i)} cx={x} cy={yy} r={dados[i].destaque ? 6 : 4.5} fill={dados[i].destaque ? '#fff' : cor} stroke="#0b1f17" strokeWidth={2} />
+        ))}
+
+        {/* do último mês até a meta: seta tracejada animada */}
+        {meta && ultimo && iMeta > dados.length - 1 && (
+          <g className="gl-tm-rumo">
+            <path d={`M${xc(dados.length - 1) + bw / 2 + 4},${y(ultimo.valor)} C${xc(dados.length - 1) + banda * 0.55},${y(ultimo.valor)} ${xc(iMeta) - banda * 0.55},${y(meta.valor)} ${xc(iMeta) - bw / 2 - 6},${y(meta.valor)}`}
+              fill="none" stroke="#ffd88a" strokeWidth={2} strokeDasharray="5 6" markerEnd={`url(#seta${id})`} />
+            <marker id={`seta${id}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#ffd88a" /></marker>
+            {banda >= 150 && <text x={(xc(dados.length - 1) + xc(iMeta)) / 2} y={(y(ultimo.valor) + y(meta.valor)) / 2 - 12} textAnchor="middle" style={{ fill: '#ffd88a', fontSize: fs * 0.85, fontWeight: 700 }}>
+              +{n1(faltaPct)}%
+            </text>}
+          </g>
+        )}
       </svg>
     </div>
   );
