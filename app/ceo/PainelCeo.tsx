@@ -7,7 +7,7 @@ import { FormAssinatura } from './FormAssinatura';
 import { COR_ETAPA, COR_STATUS } from '@/app/tv/PainelTv';
 import { Cena } from '@/components/Cena';
 import { atraso } from '@/components/escalas';
-import { BarrasConsumo, BarrasEmpilhadas, BarrasFinanceiro, BarrasH, LinhaCac } from '@/components/Graficos';
+import { BarrasConsumo, BarrasEmpilhadas, BarrasFinanceiro, BarrasH, BarrasMes, LinhaCac } from '@/components/Graficos';
 import { Icone, type NomeIcone } from '@/components/Icone';
 import type { DadosCeo } from '@/lib/dados';
 import type { Assinatura } from '@/lib/tipos';
@@ -64,6 +64,7 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
   };
 
   const { atual: f, unit: u, custos: c, operacao: op } = dados;
+  const kr = op.kpiRede; // rede Cappta: dados reais do painel do intermediador
   // Cobrança perto de vencer (hoje até 5 dias) aparece em destaque.
   const vence = (iso: string) => { const d = diasEntre(op.hojeReal, iso); return d >= 0 && d <= 5; };
   const quando = (iso: string) => { const d = diasEntre(op.hojeReal, iso); return d === 0 ? 'vence hoje' : d === 1 ? 'vence amanhã' : `vence em ${d} dias`; };
@@ -140,13 +141,13 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
             </div>
 
             <div className="ceo-grid">
-              <Cartao cor="green" icone="dollar" rotulo="TPV do mês">
-                <div className="ceo-big"><span className="ceo-unit">R$</span>{n2(op.kpiCappta.tpvMi)}<span className="ceo-unit">mi</span></div>
-                <div className="ceo-note"><b className={cls(op.kpiCappta.pctMetaProporcional >= 100, true)}>{n1(op.kpiCappta.pctMetaProporcional)}</b>% da meta proporcional</div>
+              <Cartao cor="green" icone="dollar" rotulo={`TPV · rede Cappta · ${mesCurto(kr.mes.mes)}`}>
+                <div className="ceo-big"><span className="ceo-unit">R$</span>{n2(kr.mes.tpv / 1e6)}<span className="ceo-unit">mi</span></div>
+                <div className="ceo-note"><b className={cls(kr.varTpvPct >= 0)}>{sinal(kr.varTpvPct, n1)}%</b> sobre {kr.ant ? mesCurto(kr.ant.mes) : 'o mês anterior'} · {n(kr.mes.transacoes)} vendas</div>
               </Cartao>
-              <Cartao cor="violet" icone="store" rotulo="ECs ativos">
-                <div className="ceo-big">{n(op.cappta.ecsAtivos)}</div>
-                <div className="ceo-note"><b className="ceo-ok">{sinal(op.kpiCappta.varEcs)}</b> no mês · <b>{n(op.cappta.whitelabels)}</b> whitelabels</div>
+              <Cartao cor="violet" icone="store" rotulo={`ECs ativos · ${mesCurto(kr.mes.mes)}`}>
+                <div className="ceo-big">{n(kr.mes.ecsAtivos)}</div>
+                <div className="ceo-note"><b className={cls(kr.varEcs >= 0)}>{sinal(kr.varEcs)}</b> no mês · {n(kr.mes.novos)} novos · {n(kr.mes.churn)} pararam</div>
               </Cartao>
               <Cartao cor="amber" icone="target" rotulo="Custo por lead qualificado">
                 <div className="ceo-big"><span className="ceo-unit">R$</span><span className={cls(op.marketing.cplQualificado <= METAS.cplQualificado)}>{n(op.marketing.cplQualificado)}</span></div>
@@ -276,13 +277,28 @@ export function PainelCeo({ dados, email }: { dados: DadosCeo; email: string }) 
                 <BarrasH estilo="ceo" itens={op.funil.map((x) => ({ rotulo: x.etapa, valor: x.quantidade, cor: COR_ETAPA[x.etapa] ?? '#6aa6ff' }))} />
               </div>
               <div className="ceo-card">
-                <h2 className="ceo-h3">Subadquirência Cappta</h2>
+                <h2 className="ceo-h3">Rede Cappta <small>{mesCurto(kr.mes.mes)} · visão completa (rede + marketplace próprio)</small></h2>
                 <div className="ceo-grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,130px),1fr))' }}>
-                  <div><div className="ceo-label">ECs ativos</div><div className="ceo-big">{n(op.cappta.ecsAtivos)}</div></div>
-                  <div><div className="ceo-label">Whitelabels</div><div className="ceo-big">{n(op.cappta.whitelabels)}</div></div>
-                  <div><div className="ceo-label">Chamados abertos</div><div className="ceo-big">{n(op.cappta.chamadosAbertos)}</div></div>
-                  <div><div className="ceo-label">TPV vs. mês anterior</div><div className="ceo-big"><span className={cls(op.kpiCappta.varTpvPct >= 0)}>{sinal(op.kpiCappta.varTpvPct, n1)}</span><span className="ceo-unit">%</span></div></div>
+                  <div><div className="ceo-label">TPV</div><div className="ceo-big"><span className="ceo-unit">R$</span>{n2(kr.mes.tpv / 1e6)}<span className="ceo-unit">mi</span></div></div>
+                  <div><div className="ceo-label">TPV vs. mês anterior</div><div className="ceo-big"><span className={cls(kr.varTpvPct >= 0)}>{sinal(kr.varTpvPct, n1)}</span><span className="ceo-unit">%</span></div></div>
+                  <div><div className="ceo-label">ECs ativos</div><div className="ceo-big">{n(kr.mes.ecsAtivos)}</div></div>
+                  <div><div className="ceo-label">Vendas aprovadas</div><div className="ceo-big">{n1(kr.aprovacaoPct)}<span className="ceo-unit">%</span></div></div>
+                  <div><div className="ceo-label">Churn de ECs</div><div className="ceo-big"><span className={cls(kr.churnAntPct === null || kr.churnPct <= kr.churnAntPct, true)}>{n1(kr.churnPct)}</span><span className="ceo-unit">%</span></div></div>
+                  <div><div className="ceo-label">Ticket médio</div><div className="ceo-big"><span className="ceo-unit">R$</span>{n2(kr.ticketMedio)}</div></div>
+                  <div><div className="ceo-label">Credenciados</div><div className="ceo-big">{n(kr.mes.credenciados)}</div></div>
+                  <div><div className="ceo-label">Maquininhas paradas</div><div className="ceo-big"><span className="ceo-warn">{n(op.rede.terminais.parados)}</span><span className="ceo-unit">de {n(op.rede.terminais.associados)}</span></div></div>
                 </div>
+              </div>
+            </div>
+            <div className="ceo-grid-2">
+              <div className="ceo-card">
+                <h2 className="ceo-h3">TPV por mês <small>rede Cappta · {mesCurto(op.rede.mensal[0].mes)} a {mesCurto(kr.mes.mes)}</small></h2>
+                <BarrasMes dados={op.rede.mensal.map((x) => ({ mes: x.mes, valor: x.tpv, destaque: x.mes === kr.mes.mes }))} />
+              </div>
+              <div className="ceo-card">
+                <h2 className="ceo-h3">TPV por marketplace <small>{mesCurto(kr.mes.mes)}</small></h2>
+                <BarrasH estilo="ceo" mostrarPct formato={(v) => (v >= 1e6 ? `R$ ${n2(v / 1e6)} mi` : `R$ ${n(Math.round(v / 1e3))} mil`)}
+                  itens={op.rede.marketplaces.filter((x) => x.tpv > 0).map((x, i) => ({ rotulo: x.proprio ? 'Orlog (próprio)' : x.nome, valor: x.tpv, cor: PAL[i % PAL.length] }))} />
               </div>
             </div>
             <div className="ceo-card">
