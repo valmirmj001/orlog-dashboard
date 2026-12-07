@@ -1,5 +1,6 @@
 // Ícones de traço (desenho próprio, no estilo de ícones de linha).
 const PATHS = {
+  mapa: "<path d=\"M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z\"/><path d=\"M9 4v14M15 6v14\"/>",
   atualizar: "<path d=\"M20 11a8 8 0 1 0-2.3 5.7\"/><path d=\"M20 4v7h-7\"/>",
   home: "<path d=\"M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z\"/>",
   chart: "<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-4 3 3 5-6\"/>",

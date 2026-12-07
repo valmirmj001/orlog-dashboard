@@ -215,4 +215,10 @@ export type CapptaRede = {
   bandeiras: { rotulo: string; tpv: number }[];
   segmentos: { rotulo: string; tpv: number }[];
   terminais: { total: number; associados: number; parados: number; nuncaVenderam: number };
+  /** Mapa: números por cidade × marketplace no mês de referência (e o TPV/ativos do mês anterior). */
+  mapa: {
+    marketplaces: string[];
+    cidades: { nome: string; uf: string | null; x: number | null; y: number | null }[];
+    linhas: { c: number; k: number; tpv: number; tpvAnt: number; qt: number; ativos: number; ativosAnt: number; churn: number }[];
+  };
 };

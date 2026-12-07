@@ -6,6 +6,7 @@ import { Cena } from '@/components/Cena';
 import { atraso } from '@/components/escalas';
 import { Anel, BarrasH, BarrasLeads, BarrasMes, Sparkline } from '@/components/Graficos';
 import { Icone, type NomeIcone } from '@/components/Icone';
+import { FILTRO_MAPA_INICIAL, MapaRede, type FiltroMapa } from '@/components/MapaRede';
 import { Relogio, Saudacao } from '@/components/Relogio';
 import { sair } from '@/app/login/actions';
 import type { DadosOperacao } from '@/lib/dados';
@@ -14,9 +15,10 @@ import type { AtendenteSuporte, Projeto, StatusEscopo, SuporteMaquininha, Suport
 import { dataBR, diaMes, diasEntre, mesCurto, n, n1, n2, sinal } from '@/lib/formato';
 import { ATUALIZAR_DADOS_MS, METAS, TEMPO_POR_TELA_MS } from '@/lib/metas';
 
-const TELAS: { id: 'geral' | 'rede' | 'comercial' | 'suporte' | 'projetos'; rotulo: string; icone: NomeIcone }[] = [
+const TELAS: { id: 'geral' | 'rede' | 'mapa' | 'comercial' | 'suporte' | 'projetos'; rotulo: string; icone: NomeIcone }[] = [
   { id: 'geral', rotulo: 'Visão geral', icone: 'home' },
   { id: 'rede', rotulo: 'Rede Cappta', icone: 'store' },
+  { id: 'mapa', rotulo: 'Mapa', icone: 'mapa' },
   { id: 'comercial', rotulo: 'Marketing', icone: 'megaphone' },
   { id: 'suporte', rotulo: 'Suporte', icone: 'headset' },
   { id: 'projetos', rotulo: 'Projetos', icone: 'kanban' },
@@ -46,8 +48,12 @@ export function PainelTv({ dados, papel }: { dados: DadosOperacao; papel: Papel 
   // Projeto aberto no detalhe (tela Projetos). Com ele aberto, o carrossel fica parado.
   const [projeto, setProjeto] = useState<string | null>(null);
   const parado = pausado || projeto !== null;
+  // Filtro do mapa (fica guardado enquanto as telas giram). Mexer no mapa reinicia o tempo da tela.
+  const [filtroMapa, setFiltroMapa] = useState<FiltroMapa>(FILTRO_MAPA_INICIAL);
+  const [toque, setToque] = useState(0);
+  const mudarMapa = (f: FiltroMapa) => { setFiltroMapa(f); setToque((x) => x + 1); };
 
-  // Abre na tela indicada no endereço (#rede, #comercial, #suporte, #projetos, #projetos/verum-capital).
+  // Abre na tela indicada no endereço (#rede, #mapa, #comercial, #suporte, #projetos, #projetos/verum-capital).
   useEffect(() => {
     const [id, slug] = window.location.hash.slice(1).split('/');
     const i = TELAS.findIndex((t) => t.id === id);
@@ -66,7 +72,7 @@ export function PainelTv({ dados, papel }: { dados: DadosOperacao; papel: Papel 
       if (!parado && p >= 1) setTela((x) => (x + 1) % TELAS.length);
     }, 250);
     return () => clearInterval(t);
-  }, [tela, parado]);
+  }, [tela, parado, toque]);
 
   // Em TV e monitor, monta o painel como se a tela tivesse 1920 px de largura e
   // reduz o conjunto para caber inteiro, sem rolagem. Navegadores de TV (ex.: Fire TV)
@@ -217,6 +223,7 @@ export function PainelTv({ dados, papel }: { dados: DadosOperacao; papel: Papel 
         <main className="gl-main">
           {atual === 'geral' && <TelaGeral key="geral" d={dados} />}
           {atual === 'rede' && <TelaRede key="rede" d={dados} />}
+          {atual === 'mapa' && <TelaMapa key="mapa" d={dados} filtro={filtroMapa} mudar={mudarMapa} />}
           {atual === 'comercial' && <TelaComercial key="comercial" d={dados} />}
           {atual === 'suporte' && <TelaSuporte key="suporte" d={dados} />}
           {atual === 'projetos' && <TelaProjetos key="projetos" d={dados} aberto={projeto} abrir={abrirProjeto} />}
@@ -507,6 +514,20 @@ function TelaRede({ d }: { d: DadosOperacao }) {
           </div>
         </div>
       </div>
+    </section>
+  );
+}
+
+function TelaMapa({ d, filtro, mudar }: { d: DadosOperacao; filtro: FiltroMapa; mudar: (f: FiltroMapa) => void }) {
+  return (
+    <section className="gl-sec">
+      <div className="gl-hello">
+        <div>
+          <h2 className="gl-h1">Mapa da rede</h2>
+          <div className="gl-h1-sub">Rede Cappta por estado e cidade · {mesCurto(d.rede.mesReferencia)} · escolha o indicador e o marketplace ao lado</div>
+        </div>
+      </div>
+      <MapaRede rede={d.rede} filtro={filtro} mudar={mudar} />
     </section>
   );
 }

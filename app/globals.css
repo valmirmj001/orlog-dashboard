@@ -651,3 +651,48 @@ details.ceo-defs summary { cursor: pointer; color: var(--color-fg); }
 /* Fire TV: sem sombras e brilho contínuo (economiza processamento) */
 #tv.is-tv .gl-tm-dest { filter: none; }
 #tv.is-tv .gl-tm-brilho { animation: none; }
+
+/* ---------- Mapa da rede (TV) ---------- */
+.gl-mp { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: var(--gl-gap, 16px); flex: 1; min-height: 0; }
+.gl-mp-mapa { display: flex; flex-direction: column; min-height: 0; }
+.gl-mp-svg { display: block; width: 100%; height: auto; overflow: hidden; }
+#tv[style*="zoom"] .gl-mp-svg { max-height: none; height: 450px; flex: 1 1 auto; min-height: 0; }
+.gl-mp-zoom { transform-origin: 0 0; transition: transform .9s cubic-bezier(.3,.8,.2,1); }
+.gl-mp-uf { stroke: rgba(255,255,255,.28); stroke-linejoin: round; transition: fill .6s ease, opacity .6s ease; }
+.gl-mp-uf.tem { cursor: pointer; }
+.gl-mp-uf.tem:hover { stroke: #fff; }
+.gl-mp-uf.sel { stroke: #fff; }
+.gl-mp-uf.apagado { opacity: .25; }
+.gl-mp-sigla { fill: #fff; font-size: 24px; font-weight: 700; pointer-events: none; paint-order: stroke; stroke: rgba(0,0,0,.45); stroke-width: 3px; }
+.gl-mp-cid circle { fill: rgba(255,216,138,.78); stroke: #2a1f0a; }
+.gl-mp-cid text { fill: #fff; font-weight: 600; pointer-events: none; paint-order: stroke; stroke: rgba(0,0,0,.55); stroke-width: 3px; }
+.gl-mp-volta { font: inherit; font-size: clamp(12px, .85cqw, 16px); color: var(--gl-fg); background: rgba(255,255,255,.1); border: 1px solid var(--gl-line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.gl-mp-leg { display: flex; align-items: center; gap: 10px; color: var(--gl-muted); font-size: clamp(11px, .8cqw, 15px); margin-top: 6px; flex-wrap: wrap; }
+.gl-mp-leg i { width: 140px; height: 10px; border-radius: 999px; display: inline-block; }
+.gl-mp-leg-c { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.gl-mp-leg-c b { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,216,138,.85); display: inline-block; }
+.gl-mp-lado { display: flex; flex-direction: column; gap: var(--gl-gap, 16px); min-height: 0; }
+.gl-mp-grupo + .gl-mp-grupo { margin-top: 14px; }
+.gl-mp-grupo > span { display: block; color: var(--gl-muted); font-size: clamp(11px, .8cqw, 15px); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+.gl-mp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.gl-mp-chips button { font: inherit; font-size: clamp(12px, .85cqw, 16px); color: var(--gl-fg); background: rgba(255,255,255,.08); border: 1px solid var(--gl-line); border-radius: 999px; padding: 6px 13px; cursor: pointer; transition: background .2s, color .2s; }
+.gl-mp-chips button:hover { background: rgba(255,255,255,.16); }
+.gl-mp-chips button.on { background: #fff; color: #1b1b1f; border-color: #fff; font-weight: 600; }
+.gl-mp-chips button:focus-visible, .gl-mp-volta:focus-visible, .gl-mp-lin:focus-visible { outline: 3px solid #ffd88a; outline-offset: 2px; }
+.gl-mp-rank { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.gl-mp-total { display: flex; flex-direction: column; margin: 2px 0 12px; }
+.gl-mp-total b { font-size: clamp(24px, 2.1cqw, 40px); font-weight: 700; }
+.gl-mp-total span { color: var(--gl-muted); font-size: clamp(12px, .85cqw, 16px); }
+.gl-mp-lista { display: flex; flex-direction: column; gap: clamp(6px, .6cqw, 10px); }
+.gl-mp-lin { all: unset; display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr) 6.6em; align-items: center; gap: 10px; font-size: clamp(13px, .9cqw, 17px); cursor: pointer; border-radius: 8px; }
+.gl-mp-lin:disabled { cursor: default; }
+.gl-mp-lin > b { text-align: right; font-weight: 600; white-space: nowrap; }
+.gl-mp-nome { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gl-mp-vazio { color: var(--gl-muted); font-size: clamp(12px, .85cqw, 16px); margin: 4px 0 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .gl-mp-uf { animation: glFade .6s ease backwards; animation-delay: calc(.2s + var(--i, 0) * .025s); }
+  .gl-mp-cid { transform-box: fill-box; transform-origin: center; animation: glPop .5s cubic-bezier(.2,.9,.3,1.5) backwards; animation-delay: calc(.9s + var(--i, 0) * .02s); }
+  .gl-mp-lin { animation: glLeft .5s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(.2s + var(--i, 0) * .05s); }
+}
+#tv.is-tv .gl-mp-zoom { transition-duration: .5s; }
+@media (max-width: 900px) { .gl-mp { grid-template-columns: 1fr; } .gl-mp-svg { max-height: none; } }

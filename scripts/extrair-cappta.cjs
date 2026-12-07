@@ -72,6 +72,39 @@ const ecs = j.dim.ec.map((e, i) => {
   return { nome: e[0], marketplace: mk[e[4]].nome, tpv: r2(a?.tpv ?? 0), tpvAnt: r2(b?.tpv ?? 0) };
 }).filter((e) => e.tpv > 0).sort((a, b) => b.tpv - a.tpv).slice(0, 8);
 
+// ---------- Mapa: números por cidade × marketplace (mês de referência e anterior) ----------
+const ecCid = j.dim.ec_cid;
+const GEO = (() => {
+  const i = s.indexOf('var GEO = ') + 10; let d = 0, k = i;
+  for (; k < s.length; k++) { if (s[k] === '{') d++; else if (s[k] === '}') { d--; if (!d) break; } }
+  return JSON.parse(s.slice(i, k + 1));
+})();
+const cel = new Map(); // `${cid}|${mkt}` -> agregados
+const pega = (c, k) => { const key = c + '|' + k; let o = cel.get(key); if (!o) { o = { c, k, tpv: 0, tpvAnt: 0, qt: 0, ativos: 0, ativosAnt: 0, churn: 0 }; cel.set(key, o); } return o; };
+j.dim.ec.forEach((e, i) => {
+  const a = porEcMes.get(`${i}|${mesRef}`), b = porEcMes.get(`${i}|${mesAnt}`);
+  if (!a && !b) return;
+  const o = pega(ecCid[i], e[4]);
+  const ta = a?.tpv ?? 0, tb = b?.tpv ?? 0;
+  o.tpv += ta; o.tpvAnt += tb; o.qt += a?.qt ?? 0;
+  if (ta > 10) o.ativos++;
+  if (tb > 10) o.ativosAnt++;
+  if (tb > 10 && ta <= 10) o.churn++;
+});
+const usadas = [...new Set([...cel.values()].map((o) => o.c))].sort((x, y) => x - y);
+const idxCid = new Map(usadas.map((c, i) => [c, i]));
+const mapa = {
+  marketplaces: mk.map((m) => (m.proprio ? 'Orlog (próprio)' : m.nome)),
+  cidades: usadas.map((c) => { const x = j.dim.cid[c]; return { nome: x[0], uf: x[1] >= 0 ? GEO.ufs[x[1]][0] : null, x: x[2], y: x[3] }; }),
+  linhas: [...cel.values()].map((o) => ({ c: idxCid.get(o.c), k: o.k, tpv: r2(o.tpv), tpvAnt: r2(o.tpvAnt), qt: o.qt, ativos: o.ativos, ativosAnt: o.ativosAnt, churn: o.churn })),
+};
+// Malha dos estados (contorno SVG, centro para o rótulo e caixa para o zoom)
+const malha = { vb: GEO.vb, regioes: GEO.reg, ufs: GEO.ufs.map(([uf, nome, reg, d]) => {
+  const nums = d.match(/-?\d+(\.\d+)?/g).map(Number);
+  const xs = nums.filter((_, i) => i % 2 === 0), ys = nums.filter((_, i) => i % 2 === 1);
+  const caixa = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map((v) => Math.round(v));
+  return { uf, nome, regiao: GEO.reg[reg], d, centro: [Math.round((caixa[0] + caixa[2]) / 2), Math.round((caixa[1] + caixa[3]) / 2)], caixa };
+}) };
 const t = j.meta.qualidade.mensal.ind.terminais;
 const out = {
   fonte: 'Painel do intermediador Cappta · visão Completa (rede + marketplace próprio)',
@@ -86,9 +119,15 @@ const out = {
   bandeiras: lista(band),
   segmentos: lista(seg).slice(0, 6),
   terminais: { total: t.total, associados: t.assoc, parados: t.parados, nuncaVenderam: t.nunca },
+  mapa,
 };
 const tot = out.mensal.find((m) => m.mes === mesRef).tpv;
 const somaMk = marketplaces.reduce((x, m) => x + m.tpv, 0);
 if (Math.abs(somaMk - tot) > 1) throw new Error(`soma dos marketplaces (${somaMk}) difere do TPV (${tot})`);
-fs.writeFileSync(saida, JSON.stringify(out, null, 2) + '\n');
+const somaMapa = mapa.linhas.reduce((x, l) => x + l.tpv, 0);
+if (Math.abs(somaMapa - tot) > 1) throw new Error(`soma do mapa (${somaMapa}) difere do TPV (${tot})`);
+fs.writeFileSync(saida, JSON.stringify(out, null, 1) + '\n');
+// A malha dos estados não muda: grava ao lado, só se ainda não existir.
+const arqMalha = require('path').join(require('path').dirname(saida), 'brasil-ufs.json');
+if (!fs.existsSync(arqMalha)) fs.writeFileSync(arqMalha, JSON.stringify(malha) + '\n');
 console.log('ok', mesRef, 'TPV', tot, 'mkts', marketplaces.length, 'aprov', r1((S.qt[ref] / (S.qt[ref] + S.rec_qt[ref])) * 100));
