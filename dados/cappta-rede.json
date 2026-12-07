@@ -1,0 +1,338 @@
+{
+  "fonte": "Painel do intermediador Cappta · visão Completa (rede + marketplace próprio)",
+  "parceiro": "ORLOG SOLUCOES",
+  "periodo": {
+    "inicio": "2026-06-01",
+    "fim": "2026-11-30"
+  },
+  "geradoEm": "2026-12-07T11:31",
+  "mesReferencia": "2026-11",
+  "mensal": [
+    {
+      "mes": "2026-06",
+      "tpv": 4160130.72,
+      "transacoes": 48856,
+      "ecsAtivos": 80,
+      "novos": 12,
+      "reativados": 2,
+      "churn": 7,
+      "credenciados": 19,
+      "split": 45,
+      "acumulo": 62,
+      "recusadas": 1574,
+      "maquininhasComVenda": 135,
+      "tpvPerdidoChurn": 37794.48
+    },
+    {
+      "mes": "2026-07",
+      "tpv": 5097014.9,
+      "transacoes": 54854,
+      "ecsAtivos": 102,
+      "novos": 27,
+      "reativados": 5,
+      "churn": 10,
+      "credenciados": 44,
+      "split": 62,
+      "acumulo": 80,
+      "recusadas": 1807,
+      "maquininhasComVenda": 168,
+      "tpvPerdidoChurn": 63382.51
+    },
+    {
+      "mes": "2026-08",
+      "tpv": 6742456.15,
+      "transacoes": 79833,
+      "ecsAtivos": 129,
+      "novos": 43,
+      "reativados": 1,
+      "churn": 17,
+      "credenciados": 57,
+      "split": 88,
+      "acumulo": 109,
+      "recusadas": 2534,
+      "maquininhasComVenda": 229,
+      "tpvPerdidoChurn": 122037.28
+    },
+    {
+      "mes": "2026-09",
+      "tpv": 7861094.32,
+      "transacoes": 94115,
+      "ecsAtivos": 173,
+      "novos": 52,
+      "reativados": 5,
+      "churn": 13,
+      "credenciados": 60,
+      "split": 126,
+      "acumulo": 154,
+      "recusadas": 3766,
+      "maquininhasComVenda": 276,
+      "tpvPerdidoChurn": 537596.11
+    },
+    {
+      "mes": "2026-10",
+      "tpv": 10087813.17,
+      "transacoes": 134538,
+      "ecsAtivos": 201,
+      "novos": 44,
+      "reativados": 4,
+      "churn": 20,
+      "credenciados": 28,
+      "split": 139,
+      "acumulo": 177,
+      "recusadas": 5012,
+      "maquininhasComVenda": 307,
+      "tpvPerdidoChurn": 131908.39
+    },
+    {
+      "mes": "2026-11",
+      "tpv": 10102607.37,
+      "transacoes": 131911,
+      "ecsAtivos": 195,
+      "novos": 15,
+      "reativados": 3,
+      "churn": 24,
+      "credenciados": 22,
+      "split": 158,
+      "acumulo": 175,
+      "recusadas": 4800,
+      "maquininhasComVenda": 304,
+      "tpvPerdidoChurn": 307898.66
+    }
+  ],
+  "marketplaces": [
+    {
+      "nome": "Verum Pay",
+      "proprio": false,
+      "tpv": 4173659.92,
+      "tpvAnt": 4142986.58,
+      "transacoes": 40739,
+      "ecsAtivos": 35
+    },
+    {
+      "nome": "LiqPay",
+      "proprio": false,
+      "tpv": 2628531.1,
+      "tpvAnt": 2636019.42,
+      "transacoes": 44787,
+      "ecsAtivos": 66
+    },
+    {
+      "nome": "Japa Pay",
+      "proprio": false,
+      "tpv": 753439.56,
+      "tpvAnt": 1273382.01,
+      "transacoes": 12035,
+      "ecsAtivos": 17
+    },
+    {
+      "nome": "Digital Pag",
+      "proprio": false,
+      "tpv": 676401.56,
+      "tpvAnt": 690874.12,
+      "transacoes": 13020,
+      "ecsAtivos": 20
+    },
+    {
+      "nome": "Fênix Pag",
+      "proprio": false,
+      "tpv": 476557.27,
+      "tpvAnt": 285951.48,
+      "transacoes": 2571,
+      "ecsAtivos": 19
+    },
+    {
+      "nome": "Vizion Pay",
+      "proprio": false,
+      "tpv": 357932.89,
+      "tpvAnt": 149828.95,
+      "transacoes": 4971,
+      "ecsAtivos": 9
+    },
+    {
+      "nome": "Custon Bank",
+      "proprio": false,
+      "tpv": 297690.09,
+      "tpvAnt": 290238.81,
+      "transacoes": 8606,
+      "ecsAtivos": 4
+    },
+    {
+      "nome": "Plex Pay",
+      "proprio": false,
+      "tpv": 226723.32,
+      "tpvAnt": 323839.59,
+      "transacoes": 1784,
+      "ecsAtivos": 6
+    },
+    {
+      "nome": "ORLOg solucoes",
+      "proprio": true,
+      "tpv": 168955.87,
+      "tpvAnt": 0,
+      "transacoes": 1334,
+      "ecsAtivos": 4
+    },
+    {
+      "nome": "Aegis",
+      "proprio": false,
+      "tpv": 158554.7,
+      "tpvAnt": 159546.6,
+      "transacoes": 750,
+      "ecsAtivos": 2
+    },
+    {
+      "nome": "Allo",
+      "proprio": false,
+      "tpv": 113459.13,
+      "tpvAnt": 99665.11,
+      "transacoes": 825,
+      "ecsAtivos": 11
+    },
+    {
+      "nome": "Quitto",
+      "proprio": false,
+      "tpv": 70701.96,
+      "tpvAnt": 34200.5,
+      "transacoes": 489,
+      "ecsAtivos": 2
+    },
+    {
+      "nome": "GiroPay",
+      "proprio": false,
+      "tpv": 0,
+      "tpvAnt": 1280,
+      "transacoes": 0,
+      "ecsAtivos": 0
+    }
+  ],
+  "maioresEcs": [
+    {
+      "nome": "SUPERMERCADOS VO FELIX",
+      "marketplace": "Verum Pay",
+      "tpv": 616158.61,
+      "tpvAnt": 536039.65
+    },
+    {
+      "nome": "SUPERMERCADO TANABI",
+      "marketplace": "Verum Pay",
+      "tpv": 521533.94,
+      "tpvAnt": 379370.69
+    },
+    {
+      "nome": "POSTOS MAPA",
+      "marketplace": "Verum Pay",
+      "tpv": 466360.29,
+      "tpvAnt": 530425.6
+    },
+    {
+      "nome": "Manx Gastronomia",
+      "marketplace": "Verum Pay",
+      "tpv": 366990.45,
+      "tpvAnt": 332443.5
+    },
+    {
+      "nome": "SUPERMERCADO TANABI FILIAL",
+      "marketplace": "Verum Pay",
+      "tpv": 315496.28,
+      "tpvAnt": 261845.82
+    },
+    {
+      "nome": "MARANATHA PET SHOP 1",
+      "marketplace": "Verum Pay",
+      "tpv": 302924.67,
+      "tpvAnt": 345949.1
+    },
+    {
+      "nome": "PEIXE E CIA",
+      "marketplace": "LiqPay",
+      "tpv": 230687.93,
+      "tpvAnt": 185999.62
+    },
+    {
+      "nome": "CASA DE CARNES NOVA OPCAO",
+      "marketplace": "LiqPay",
+      "tpv": 222780.5,
+      "tpvAnt": 168978.1
+    }
+  ],
+  "modalidades": [
+    {
+      "rotulo": "Débito",
+      "tpv": 3406178.77
+    },
+    {
+      "rotulo": "Crédito à vista",
+      "tpv": 2571860.5
+    },
+    {
+      "rotulo": "Crédito parcelado",
+      "tpv": 1735278.78
+    },
+    {
+      "rotulo": "Pix",
+      "tpv": 1721264.58
+    },
+    {
+      "rotulo": "Boleto",
+      "tpv": 668024.74
+    }
+  ],
+  "bandeiras": [
+    {
+      "rotulo": "MASTERCARD",
+      "tpv": 4051079.61
+    },
+    {
+      "rotulo": "VISA",
+      "tpv": 2999225.92
+    },
+    {
+      "rotulo": "PIX",
+      "tpv": 1721264.58
+    },
+    {
+      "rotulo": "BOLETO",
+      "tpv": 668024.74
+    },
+    {
+      "rotulo": "ELO",
+      "tpv": 639721.58
+    },
+    {
+      "rotulo": "AMEX",
+      "tpv": 23290.94
+    }
+  ],
+  "segmentos": [
+    {
+      "rotulo": "Alimentação",
+      "tpv": 4460321.37
+    },
+    {
+      "rotulo": "Moda e acessórios",
+      "tpv": 1507058.82
+    },
+    {
+      "rotulo": "Serviços profissionais",
+      "tpv": 1085571.76
+    },
+    {
+      "rotulo": "Automotivo",
+      "tpv": 648548.53
+    },
+    {
+      "rotulo": "Pet",
+      "tpv": 480188.04
+    },
+    {
+      "rotulo": "Eletrônicos e telecom",
+      "tpv": 367376.8
+    }
+  ],
+  "terminais": {
+    "total": 1026,
+    "associados": 429,
+    "parados": 135,
+    "nuncaVenderam": 22
+  }
+}

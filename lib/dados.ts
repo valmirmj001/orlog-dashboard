@@ -2,6 +2,7 @@
 import { buscarResumoCappta, buscarTpvPorDia } from '@/lib/fontes/cappta';
 import { buscarFunil, buscarResumoCrm } from '@/lib/fontes/crm';
 import { buscarAssinaturas, buscarCaixa, buscarFinanceiroMensal, buscarUnitEconomics } from '@/lib/fontes/financeiro';
+import { buscarCapptaRede } from '@/lib/fontes/capptaRede';
 import { buscarCampanhas, buscarLeadsPorDia } from '@/lib/fontes/marketing';
 import { armazenamento, variaveisRedis } from '@/lib/fontes/assinaturas';
 import { buscarProjetos } from '@/lib/fontes/projetos';
@@ -9,7 +10,7 @@ import { buscarSuporte } from '@/lib/fontes/suporte';
 import * as ind from '@/lib/indicadores';
 
 export async function carregarOperacao() {
-  const [campanhas, leadsPorDia, funil, crm, tpvPorDia, cappta, proj, suporte] = await Promise.all([
+  const [campanhas, leadsPorDia, funil, crm, tpvPorDia, cappta, proj, suporte, rede] = await Promise.all([
     buscarCampanhas(),
     buscarLeadsPorDia(),
     buscarFunil(),
@@ -18,9 +19,11 @@ export async function carregarOperacao() {
     buscarResumoCappta(),
     buscarProjetos(),
     buscarSuporte(),
+    buscarCapptaRede(),
   ]);
   const marketing = ind.kpiMarketing(campanhas);
   const kc = ind.kpiCappta(tpvPorDia, cappta);
+  const kr = ind.kpiRede(rede);
   const projetos = proj.projetos;
   // Projetos usam a data real de hoje (fuso de São Paulo).
   const hojeReal = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -40,8 +43,11 @@ export async function carregarOperacao() {
     kpiCappta: kc,
     kpiProjetos: ind.kpiProjetos(projetos, hojeReal),
     suporte,
+    /** Rede Cappta: dados reais do painel do intermediador (visão Completa). */
+    rede,
+    kpiRede: kr,
     novosEcsMes: cappta.novosEcsMes,
-    alertas: [...ind.alertasSuporte(suporte), ...ind.alertas(marketing, crm, cappta, kc, projetos, hojeReal)],
+    alertas: [...ind.alertasSuporte(suporte), ...ind.alertas(marketing, crm, cappta, projetos, hojeReal), ...ind.alertasRede(rede, kr)],
   };
 }
 export type DadosOperacao = Awaited<ReturnType<typeof carregarOperacao>>;

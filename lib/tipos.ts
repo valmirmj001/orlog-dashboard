@@ -185,3 +185,34 @@ export type AtendenteSuporte = {
 };
 
 export type SuporteResumo = { equipe: AtendenteSuporte[]; pagamentos: SuportePagamentos[]; maquininhas: SuporteMaquininha[] };
+
+/** Rede Cappta: números reais do painel do intermediador (visão Completa), lidos de dados/cappta-rede.json. */
+export type CapptaRedeMes = {
+  mes: string; // AAAA-MM
+  tpv: number;
+  transacoes: number;
+  ecsAtivos: number; // venderam mais de R$ 10 no mês
+  novos: number;
+  reativados: number;
+  churn: number; // vendiam no mês anterior e pararam
+  credenciados: number;
+  split: number; // ECs que usaram split 2 ou mais vezes
+  acumulo: number;
+  recusadas: number;
+  maquininhasComVenda: number;
+  tpvPerdidoChurn: number;
+};
+export type CapptaRede = {
+  fonte: string;
+  parceiro: string;
+  periodo: { inicio: string; fim: string };
+  geradoEm: string;
+  mesReferencia: string;
+  mensal: CapptaRedeMes[];
+  marketplaces: { nome: string; proprio: boolean; tpv: number; tpvAnt: number; transacoes: number; ecsAtivos: number }[];
+  maioresEcs: { nome: string; marketplace: string; tpv: number; tpvAnt: number }[];
+  modalidades: { rotulo: string; tpv: number }[];
+  bandeiras: { rotulo: string; tpv: number }[];
+  segmentos: { rotulo: string; tpv: number }[];
+  terminais: { total: number; associados: number; parados: number; nuncaVenderam: number };
+};

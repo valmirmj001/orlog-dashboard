@@ -1,6 +1,6 @@
 // Cálculo dos indicadores a partir dos dados brutos. Mesmas fórmulas do protótipo.
 import { METAS } from '@/lib/metas';
-import type { Assinatura, Caixa, Campanha, CapptaResumo, CrmResumo, FinanceiroMes, Projeto, SuporteResumo, TpvDia, UnitMes } from '@/lib/tipos';
+import type { Assinatura, Caixa, Campanha, CapptaRede, CapptaResumo, CrmResumo, FinanceiroMes, Projeto, SuporteResumo, TpvDia, UnitMes } from '@/lib/tipos';
 
 const soma = <T,>(lista: T[], f: (x: T) => number) => lista.reduce((s, x) => s + f(x), 0);
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -44,6 +44,42 @@ export function kpiCappta(dias: TpvDia[], r: CapptaResumo) {
 }
 export type KpiCappta = ReturnType<typeof kpiCappta>;
 
+/** Indicadores do mês de referência da rede Cappta, contra o mês anterior. */
+export function kpiRede(r: CapptaRede) {
+  const m = r.mensal;
+  const i = Math.max(0, m.findIndex((x) => x.mes === r.mesReferencia));
+  const a = m[i], b = m[i - 1], c = m[i - 2];
+  const aprov = (x: typeof a) => r1((x.transacoes / Math.max(1, x.transacoes + x.recusadas)) * 100);
+  return {
+    mes: a,
+    ant: b,
+    varTpvPct: b ? r1((a.tpv / b.tpv - 1) * 100) : 0,
+    varEcs: b ? a.ecsAtivos - b.ecsAtivos : 0,
+    aprovacaoPct: aprov(a),
+    aprovacaoAntPct: b ? aprov(b) : null,
+    churnPct: b ? r1((a.churn / Math.max(1, b.ecsAtivos)) * 100) : 0,
+    churnAntPct: b && c ? r1((b.churn / Math.max(1, c.ecsAtivos)) * 100) : null,
+    ticketMedio: a.tpv / Math.max(1, a.transacoes),
+    tpvPorEc: a.tpv / Math.max(1, a.ecsAtivos),
+    splitPct: r1((a.split / Math.max(1, a.ecsAtivos)) * 100),
+    acumuloPct: r1((a.acumulo / Math.max(1, a.ecsAtivos)) * 100),
+  };
+}
+export type KpiRede = ReturnType<typeof kpiRede>;
+
+/** Alertas da rede Cappta (dados reais): marketplaces com queda forte e churn subindo. */
+export function alertasRede(r: CapptaRede, k: KpiRede): Alerta[] {
+  const lista: Alerta[] = [];
+  const mes = r.mesReferencia.slice(5, 7) + '/' + r.mesReferencia.slice(2, 4);
+  for (const x of r.marketplaces) {
+    if (x.tpvAnt >= 100000 && x.tpv < x.tpvAnt * 0.7)
+      lista.push({ nivel: 'medio', texto: `${x.nome}: TPV caiu ${Math.round((1 - x.tpv / x.tpvAnt) * 100)}% em ${mes} na rede Cappta` });
+  }
+  if (k.churnAntPct !== null && k.churnPct > k.churnAntPct)
+    lista.push({ nivel: 'medio', texto: `Churn da rede Cappta subiu para ${k.churnPct.toLocaleString('pt-BR')}% em ${mes} (${k.mes.churn} ECs pararam)` });
+  return lista;
+}
+
 export function kpiProjetos(projetos: Projeto[], hoje: string) {
   const proximos = [...projetos].sort((x, y) => x.proximoMarco.data.localeCompare(y.proximoMarco.data));
   return {
@@ -58,15 +94,13 @@ export type KpiProjetos = ReturnType<typeof kpiProjetos>;
 
 export type Alerta = { nivel: 'alto' | 'medio'; texto: string };
 
-export function alertas(m: KpiMarketing, crm: CrmResumo, cappta: CapptaResumo, kc: KpiCappta, projetos: Projeto[], hoje: string): Alerta[] {
+export function alertas(m: KpiMarketing, crm: CrmResumo, cappta: CapptaResumo, projetos: Projeto[], hoje: string): Alerta[] {
   const lista: Alerta[] = [];
   const fmt = new Intl.NumberFormat('pt-BR');
   if (m.cplQualificado > METAS.cplQualificado)
     lista.push({ nivel: 'alto', texto: `Custo por lead qualificado em R$ ${fmt.format(m.cplQualificado)}, acima da meta de R$ ${fmt.format(METAS.cplQualificado)}` });
   if (crm.esperaAcima2h > 0) lista.push({ nivel: 'alto', texto: `${crm.esperaAcima2h} leads esperando atendimento há mais de 2 horas` });
   if (cappta.chamadosSlaRisco > 0) lista.push({ nivel: 'medio', texto: `${cappta.chamadosSlaRisco} chamados perto de estourar o SLA` });
-  if (kc.pctMetaProporcional < 100)
-    lista.push({ nivel: 'medio', texto: `TPV em ${kc.pctMetaProporcional.toLocaleString('pt-BR')}% da meta proporcional do mês` });
   for (const p of projetos) {
     if (p.status === 'Atenção' || p.status === 'Atrasado') lista.push({ nivel: 'alto', texto: `${p.projeto}: ${p.statusDetalhe}` });
     if (p.pendencia.impacto === 'Alto') {

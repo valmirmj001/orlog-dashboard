@@ -606,3 +606,26 @@ details.ceo-defs summary { cursor: pointer; color: var(--color-fg); }
 
 /* Cobrança perto de vencer (até 5 dias) */
 .ceo-vence { color: #fbbf4a; font-weight: 700; }
+
+/* ---------- Rede Cappta (TV) ---------- */
+.gl-mes { min-height: 300px; }
+.gl-rd-mk { display: flex; flex-direction: column; gap: clamp(8px, .7cqw, 14px); }
+.gl-rd-mkl { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr) 6.2em 5em 4.2em; align-items: center; gap: clamp(8px, .8cqw, 14px); font-size: clamp(13px, .95cqw, 18px); }
+.gl-rd-nome { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gl-rd-mkl > b { text-align: right; font-weight: 600; white-space: nowrap; }
+.gl-rd-v { text-align: right; font-size: .9em; font-weight: 600; white-space: nowrap; color: var(--gl-muted); }
+.gl-rd-ecs { text-align: right; color: var(--gl-muted); font-size: .9em; white-space: nowrap; }
+.gl-rd-mais { color: var(--gl-muted); font-size: clamp(12px, .85cqw, 16px); padding-top: 2px; }
+.gl-rd-ecl { display: flex; flex-direction: column; gap: clamp(8px, .7cqw, 12px); }
+.gl-rd-ecl > div { display: grid; grid-template-columns: 1.8em minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: clamp(13px, .95cqw, 18px); }
+.gl-rd-pos { width: 1.6em; height: 1.6em; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.1); font-weight: 600; font-size: .85em; }
+.gl-rd-ecn { min-width: 0; display: flex; flex-direction: column; }
+.gl-rd-ecn b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gl-rd-ecn small, .gl-rd-ecv small { color: var(--gl-muted); font-size: .8em; }
+.gl-rd-ecv { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
+.gl-rd-ecv small.gl-ok { color: #4ade9a; } .gl-rd-ecv small.gl-bad { color: #ff8aa0; }
+.gl-mini .v small { font-size: .55em; color: var(--gl-muted); font-weight: 500; }
+@media (max-width: 700px) {
+  .gl-rd-mkl { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .gl-rd-mkl .gl-btrack, .gl-rd-ecs { display: none; }
+}

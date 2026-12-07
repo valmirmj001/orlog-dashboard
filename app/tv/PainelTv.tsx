@@ -4,18 +4,19 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Cena } from '@/components/Cena';
 import { atraso } from '@/components/escalas';
-import { Anel, BarrasH, BarrasLeads, Sparkline } from '@/components/Graficos';
+import { Anel, BarrasH, BarrasLeads, BarrasMes, Sparkline } from '@/components/Graficos';
 import { Icone, type NomeIcone } from '@/components/Icone';
 import { Relogio, Saudacao } from '@/components/Relogio';
 import { sair } from '@/app/login/actions';
 import type { DadosOperacao } from '@/lib/dados';
 import type { Papel } from '@/lib/sessao';
 import type { AtendenteSuporte, Projeto, StatusEscopo, SuporteMaquininha, SuportePagamentos } from '@/lib/tipos';
-import { dataBR, diaMes, diasEntre, n, n1, n2, sinal } from '@/lib/formato';
+import { dataBR, diaMes, diasEntre, mesCurto, n, n1, n2, sinal } from '@/lib/formato';
 import { ATUALIZAR_DADOS_MS, METAS, TEMPO_POR_TELA_MS } from '@/lib/metas';
 
-const TELAS: { id: 'geral' | 'comercial' | 'suporte' | 'projetos'; rotulo: string; icone: NomeIcone }[] = [
+const TELAS: { id: 'geral' | 'rede' | 'comercial' | 'suporte' | 'projetos'; rotulo: string; icone: NomeIcone }[] = [
   { id: 'geral', rotulo: 'Visão geral', icone: 'home' },
+  { id: 'rede', rotulo: 'Rede Cappta', icone: 'store' },
   { id: 'comercial', rotulo: 'Marketing', icone: 'megaphone' },
   { id: 'suporte', rotulo: 'Suporte', icone: 'headset' },
   { id: 'projetos', rotulo: 'Projetos', icone: 'kanban' },
@@ -46,7 +47,7 @@ export function PainelTv({ dados, papel }: { dados: DadosOperacao; papel: Papel 
   const [projeto, setProjeto] = useState<string | null>(null);
   const parado = pausado || projeto !== null;
 
-  // Abre na tela indicada no endereço (#comercial, #suporte, #projetos, #projetos/verum-capital).
+  // Abre na tela indicada no endereço (#rede, #comercial, #suporte, #projetos, #projetos/verum-capital).
   useEffect(() => {
     const [id, slug] = window.location.hash.slice(1).split('/');
     const i = TELAS.findIndex((t) => t.id === id);
@@ -212,6 +213,7 @@ export function PainelTv({ dados, papel }: { dados: DadosOperacao; papel: Papel 
         </nav>
         <main className="gl-main">
           {atual === 'geral' && <TelaGeral key="geral" d={dados} />}
+          {atual === 'rede' && <TelaRede key="rede" d={dados} />}
           {atual === 'comercial' && <TelaComercial key="comercial" d={dados} />}
           {atual === 'suporte' && <TelaSuporte key="suporte" d={dados} />}
           {atual === 'projetos' && <TelaProjetos key="projetos" d={dados} aberto={projeto} abrir={abrirProjeto} />}
@@ -246,7 +248,7 @@ const tom = (ok: boolean, alerta = false) => (ok ? 'ok' : alerta ? 'warn' : 'bad
 /* ---------------- Telas ---------------- */
 
 function TelaGeral({ d }: { d: DadosOperacao }) {
-  const m = d.marketing, k = d.kpiCappta, p = d.kpiProjetos;
+  const m = d.marketing, p = d.kpiProjetos, kr = d.kpiRede;
   const cplOk = m.cplQualificado <= METAS.cplQualificado;
   const entregas = [...d.projetos].sort((a, b) => a.proximoMarco.data.localeCompare(b.proximoMarco.data)).slice(0, 3);
   return (
@@ -255,7 +257,7 @@ function TelaGeral({ d }: { d: DadosOperacao }) {
         <div>
           <h1 className="gl-h1"><Saudacao nome="time Orlog" /></h1>
           <p className="gl-lede">
-            O TPV está em <b className={k.pctMetaProporcional >= 100 ? 'gl-ok' : 'gl-warn'}>{n1(k.pctMetaProporcional)}</b>% da meta para hoje, o custo por lead qualificado está em R${' '}
+            A rede Cappta fez R$ <b>{n2(kr.mes.tpv / 1e6)} mi</b> de TPV em {mesCurto(kr.mes.mes)} (<b className={kr.varTpvPct >= 0 ? 'gl-ok' : 'gl-bad'}>{sinal(kr.varTpvPct, n1)}%</b>), o custo por lead qualificado está em R${' '}
             <b className={cplOk ? 'gl-ok' : 'gl-bad'}>{n(m.cplQualificado)}</b> {cplOk ? '(dentro da meta)' : '(acima da meta)'} e <b className="gl-warn">{n(p.emAtencao)}</b> de {n(p.total)} projetos pedem atenção.
           </p>
         </div>
@@ -278,18 +280,18 @@ function TelaGeral({ d }: { d: DadosOperacao }) {
           <div className="gl-meter"><span className="gl-a-w" style={{ ...atraso(4), width: `${Math.min(100, m.pctOrcamento)}%` }} /></div>
           <div className="gl-h1-sub">R$ {n(m.investimento)} investidos · {n(m.pctOrcamento)}% do orçamento</div>
         </Kpi>
-        <Kpi cor="green" icone="dollar" rotulo="TPV do mês · Cappta">
+        <Kpi cor="green" icone="dollar" rotulo={`TPV · rede Cappta · ${mesCurto(kr.mes.mes)}`}>
           <div className="gl-kpi-row">
             <div>
-              <div className="gl-kpi-val"><span className="gl-unit">R$</span>{n2(k.tpvMi)}<span className="gl-unit">mi</span></div>
-              <div className={`gl-pill ${tom(k.pctMetaProporcional >= 100, k.pctMetaProporcional >= 90)}`}><b>{n1(k.pctMetaProporcional)}</b>% da meta do dia</div>
+              <div className="gl-kpi-val"><span className="gl-unit">R$</span>{n2(kr.mes.tpv / 1e6)}<span className="gl-unit">mi</span></div>
+              <div className={`gl-pill ${tom(kr.varTpvPct >= 0)}`}><b>{sinal(kr.varTpvPct, n1)}%</b> sobre {kr.ant ? mesCurto(kr.ant.mes) : 'o mês anterior'}</div>
             </div>
-            <Sparkline valores={d.tpvAcumulado.map((x) => x.valor)} cor="#4ade9a" />
+            <Sparkline valores={d.rede.mensal.map((x) => x.tpv)} cor="#4ade9a" />
           </div>
         </Kpi>
-        <Kpi cor="violet" icone="store" rotulo="Estabelecimentos ativos">
-          <div className="gl-kpi-val">{n(d.cappta.ecsAtivos)}</div>
-          <div className="gl-pill ok"><b>{sinal(k.varEcs)}</b> no mês</div>
+        <Kpi cor="violet" icone="store" rotulo={`ECs ativos · ${mesCurto(kr.mes.mes)}`}>
+          <div className="gl-kpi-val">{n(kr.mes.ecsAtivos)}</div>
+          <div className={`gl-pill ${tom(kr.varEcs >= 0)}`}><b>{sinal(kr.varEcs)}</b> no mês · {n(kr.mes.novos)} novos, {n(kr.mes.churn)} pararam</div>
         </Kpi>
       </div>
 
@@ -336,10 +338,10 @@ function TelaGeral({ d }: { d: DadosOperacao }) {
           </div>
         </div>
         <div className="gl-card gl-glass">
-          <div className="gl-ch"><div><h3>Metas do mês</h3><p>Comparadas ao tempo decorrido</p></div></div>
+          <div className="gl-ch"><div><h3>Indicadores do mês</h3><p>Mídia no mês corrente · aprovação na rede Cappta</p></div></div>
           <div className="gl-rings">
-            <Anel valor={m.pctOrcamento} marca={k.pctMesDecorrido} titulo="Orçamento de mídia usado" cores={['#ffd88a', '#f5a524']} indice={0} />
-            <Anel valor={k.pctMetaMes} marca={k.pctMesDecorrido} titulo="Meta de TPV atingida" cores={['#8fc0ff', '#3d6fe6']} decimais={1} indice={1} />
+            <Anel valor={m.pctOrcamento} marca={d.kpiCappta.pctMesDecorrido} titulo="Orçamento de mídia usado" cores={['#ffd88a', '#f5a524']} indice={0} />
+            <Anel valor={kr.aprovacaoPct} marca={kr.aprovacaoAntPct ?? kr.aprovacaoPct} titulo={`Vendas aprovadas · ${mesCurto(kr.mes.mes)}`} sub={kr.aprovacaoAntPct !== null && kr.ant ? `${mesCurto(kr.ant.mes)}: ${n1(kr.aprovacaoAntPct)}%` : 'rede Cappta'} cores={['#8fc0ff', '#3d6fe6']} decimais={1} indice={1} />
           </div>
         </div>
       </div>
@@ -384,6 +386,126 @@ function TelaComercial({ d }: { d: DadosOperacao }) {
 const duracao = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}` : `${min} min`);
 /** 1842300 → "1,84 mi"; 486200 → "486 mil" */
 const reais = (v: number) => (v >= 1e6 ? `${n2(v / 1e6)} mi` : `${n(Math.round(v / 1e3))} mil`);
+
+const COR_MK = ['#4ade9a', '#6aa6ff', '#b69bff', '#fbbf4a', '#5ee0f2', '#ff8aa0'];
+const varPct = (a: number, b: number) => (b ? ((a - b) / b) * 100 : null);
+
+/** Rede Cappta: números reais do painel do intermediador (visão completa), sem margem. */
+function TelaRede({ d }: { d: DadosOperacao }) {
+  const r = d.rede, k = d.kpiRede, mes = k.mes;
+  const nomeMes = mesCurto(mes.mes);
+  const totalMod = r.modalidades.reduce((t, x) => t + x.tpv, 0) || 1;
+  const mks = r.marketplaces.filter((x) => x.tpv > 0);
+  const maxMk = Math.max(1, ...mks.map((x) => x.tpv));
+  return (
+    <section className="gl-sec">
+      <div className="gl-hello">
+        <div>
+          <h2 className="gl-h1">Rede Cappta</h2>
+          <div className="gl-h1-sub">
+            Orlog como intermediador · visão completa (rede + marketplace próprio) · mês de referência {nomeMes} · gerado em {dataBR(r.geradoEm.slice(0, 10))}
+          </div>
+        </div>
+      </div>
+
+      <div className="gl-row">
+        <Kpi cor="green" icone="dollar" rotulo={`TPV · ${nomeMes}`}>
+          <div className="gl-kpi-row">
+            <div>
+              <div className="gl-kpi-val"><span className="gl-unit">R$</span>{n2(mes.tpv / 1e6)}<span className="gl-unit">mi</span></div>
+              <div className={`gl-pill ${tom(k.varTpvPct >= 0)}`}><b>{sinal(k.varTpvPct, n1)}%</b> sobre {k.ant ? mesCurto(k.ant.mes) : 'o mês anterior'}</div>
+            </div>
+            <Sparkline valores={r.mensal.map((x) => x.tpv)} cor="#4ade9a" />
+          </div>
+          <div className="gl-h1-sub">{n(mes.transacoes)} vendas · ticket médio R$ {n2(k.ticketMedio)}</div>
+        </Kpi>
+        <Kpi cor="violet" icone="store" rotulo="ECs ativos">
+          <div className="gl-kpi-row">
+            <div>
+              <div className="gl-kpi-val">{n(mes.ecsAtivos)}</div>
+              <div className={`gl-pill ${tom(k.varEcs >= 0)}`}><b>{sinal(k.varEcs)}</b> no mês</div>
+            </div>
+            <Sparkline valores={r.mensal.map((x) => x.ecsAtivos)} cor="#b69bff" />
+          </div>
+          <div className="gl-h1-sub">{n(mes.novos)} novos · {n(mes.reativados)} voltaram · R$ {reais(k.tpvPorEc)} por EC</div>
+        </Kpi>
+        <Kpi cor="blue" icone="card" rotulo="Vendas aprovadas">
+          <div className="gl-kpi-val">{n1(k.aprovacaoPct)}<span className="gl-unit">%</span></div>
+          <div className={`gl-pill ${tom(k.aprovacaoAntPct === null || k.aprovacaoPct >= k.aprovacaoAntPct, true)}`}>
+            {k.aprovacaoAntPct !== null && k.ant ? <>{mesCurto(k.ant.mes)}: <b>{n1(k.aprovacaoAntPct)}%</b></> : 'aprovadas ÷ tentativas'}
+          </div>
+          <div className="gl-h1-sub">{n(mes.recusadas)} tentativas recusadas no mês</div>
+        </Kpi>
+        <Kpi cor="rose" icone="trend" rotulo="Churn de ECs">
+          <div className="gl-kpi-val">{n1(k.churnPct)}<span className="gl-unit">%</span></div>
+          <div className={`gl-pill ${tom(k.churnAntPct === null || k.churnPct <= k.churnAntPct, true)}`}>
+            {k.churnAntPct !== null && k.ant ? <>{mesCurto(k.ant.mes)}: <b>{n1(k.churnAntPct)}%</b></> : 'pararam de vender'}
+          </div>
+          <div className="gl-h1-sub">{n(mes.churn)} ECs pararam · R$ {reais(mes.tpvPerdidoChurn)} de TPV perdido</div>
+        </Kpi>
+      </div>
+
+      <div className="gl-grid-main">
+        <div className="gl-card gl-glass">
+          <div className="gl-ch">
+            <div><h3>TPV por mês</h3><p>Vendas aprovadas na rede · {mesCurto(r.mensal[0].mes)} a {nomeMes}</p></div>
+            <span className="gl-pill ok"><b>{n(mes.credenciados)}</b> credenciados em {nomeMes}</span>
+          </div>
+          <BarrasMes dados={r.mensal.map((x) => ({ mes: x.mes, valor: x.tpv, destaque: x.mes === mes.mes }))} />
+        </div>
+        <div className="gl-card gl-glass">
+          <div className="gl-ch"><div><h3>Marketplaces</h3><p>TPV em {nomeMes} e variação sobre o mês anterior</p></div><span className="gl-pill"><b>{n(mks.length)}</b> com vendas</span></div>
+          <div className="gl-rd-mk">
+            {mks.slice(0, 8).map((x, i) => {
+              const v = varPct(x.tpv, x.tpvAnt);
+              return (
+                <div className="gl-rd-mkl" key={x.nome} style={atraso(i)}>
+                  <span className="gl-rd-nome">{x.proprio ? 'Orlog (próprio)' : x.nome}</span>
+                  <span className="gl-btrack"><span className="gl-a-w" style={{ ...atraso(i), width: `${(x.tpv / maxMk) * 100}%`, background: COR_MK[i % COR_MK.length] }} /></span>
+                  <b>R$ {reais(x.tpv)}</b>
+                  <span className={v === null ? 'gl-rd-v' : v >= 0 ? 'gl-rd-v gl-ok' : 'gl-rd-v gl-bad'}>{v === null ? 'novo' : `${v >= 0 ? '▲' : '▼'} ${n1(Math.abs(v))}%`}</span>
+                  <span className="gl-rd-ecs">{n(x.ecsAtivos)} ECs</span>
+                </div>
+              );
+            })}
+            {mks.length > 8 && <div className="gl-rd-mais">+ {mks.length - 8} marketplaces · R$ {reais(mks.slice(8).reduce((t, x) => t + x.tpv, 0))}</div>}
+          </div>
+        </div>
+      </div>
+
+      <div className="gl-grid-3">
+        <div className="gl-card gl-glass">
+          <div className="gl-ch"><div><h3>Como os clientes pagam</h3><p>Participação no TPV de {nomeMes}</p></div></div>
+          <BarrasH formato={(v) => `${n(Math.round((v / totalMod) * 100))}%`} itens={r.modalidades.map((x, i) => ({ rotulo: x.rotulo, valor: x.tpv, cor: COR_MK[(i + 1) % COR_MK.length] }))} />
+        </div>
+        <div className="gl-card gl-glass">
+          <div className="gl-ch"><div><h3>Maiores estabelecimentos</h3><p>TPV em {nomeMes}</p></div></div>
+          <div className="gl-rd-ecl">
+            {r.maioresEcs.slice(0, 5).map((e, i) => {
+              const v = varPct(e.tpv, e.tpvAnt);
+              return (
+                <div key={e.nome} style={atraso(i)}>
+                  <span className="gl-rd-pos">{i + 1}</span>
+                  <span className="gl-rd-ecn"><b>{e.nome}</b><small>{e.marketplace}</small></span>
+                  <span className="gl-rd-ecv"><b>R$ {reais(e.tpv)}</b>{v !== null && <small className={v >= 0 ? 'gl-ok' : 'gl-bad'}>{v >= 0 ? '▲' : '▼'} {n1(Math.abs(v))}%</small>}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div className="gl-card gl-glass">
+          <div className="gl-ch"><div><h3>Maquininhas e saldo</h3><p>{nomeMes}</p></div></div>
+          <div className="gl-minis">
+            <div className="gl-mini"><div className="l">Maquininhas com venda</div><div className="v">{n(mes.maquininhasComVenda)}</div></div>
+            <div className="gl-mini"><div className="l">Associadas e paradas</div><div className="v gl-warn">{n(r.terminais.parados)}<small> de {n(r.terminais.associados)}</small></div></div>
+            <div className="gl-mini"><div className="l">ECs usando split</div><div className="v">{n(mes.split)}<small> · {n(k.splitPct)}%</small></div></div>
+            <div className="gl-mini"><div className="l">ECs com acúmulo</div><div className="v">{n(mes.acumulo)}<small> · {n(k.acumuloPct)}%</small></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function TelaSuporte({ d }: { d: DadosOperacao }) {
   const s = d.suporte;

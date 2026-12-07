@@ -3,7 +3,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { atraso, caminho, eixo, linear } from '@/components/escalas';
 import { useLargura } from '@/components/useLargura';
-import { diaMes, mesCurto, mi, n, n1 } from '@/lib/formato';
+import { diaMes, mesCurto, mi, n, n1, n2 } from '@/lib/formato';
 
 type Dica = { x: number; conteudo: ReactNode } | null;
 
@@ -152,7 +152,7 @@ export function LinhaTpv({ dados, metaMes, diasMes }: { dados: { data: string; v
 }
 
 /* ---------------- Anel de meta ---------------- */
-export function Anel({ valor, marca, titulo, cores, decimais = 0, indice = 0 }: { valor: number; marca: number; titulo: string; cores: [string, string]; decimais?: number; indice?: number }) {
+export function Anel({ valor, marca, titulo, cores, decimais = 0, indice = 0, sub }: { valor: number; marca: number; titulo: string; cores: [string, string]; decimais?: number; indice?: number; sub?: string }) {
   const id = useId().replace(/:/g, '');
   const R = 32, C = 2 * Math.PI * R;
   return (
@@ -169,7 +169,7 @@ export function Anel({ valor, marca, titulo, cores, decimais = 0, indice = 0 }: 
       <div>
         <div style={{ fontSize: 'clamp(18px,1.6cqw,30px)', fontWeight: 600 }}>{decimais ? n1(valor) : n(valor)}%</div>
         <div className="t">{titulo}</div>
-        <div className="s">{n1(marca)}% do mês decorrido</div>
+        <div className="s">{sub ?? `${n1(marca)}% do mês decorrido`}</div>
       </div>
     </div>
   );
@@ -400,6 +400,42 @@ export function BarrasEmpilhadas({ meses, series }: {
       </svg>
       <Tooltip dica={dica} largura={W} />
       <div className="ceo-legend">{series.map((s) => <span key={s.nome}><i style={{ background: s.cor }} />{s.nome}</span>)}</div>
+    </div>
+  );
+}
+
+/* ---------------- TPV por mês (barras verticais, painel da TV) ---------------- */
+export function BarrasMes({ dados, cor = '#4ade9a' }: { dados: { mes: string; valor: number; destaque?: boolean }[]; cor?: string }) {
+  const [ref, W] = useLargura<HTMLDivElement>();
+  const H = 300, m = { t: 46, r: 8, b: 30, l: 8 };
+  const max = Math.max(1, ...dados.map((d) => d.valor)) * 1.05;
+  const y = linear(0, max, H - m.b, m.t);
+  const banda = (W - m.l - m.r) / Math.max(1, dados.length);
+  const bw = Math.min(88, banda * 0.58);
+  const fs = Math.max(10, Math.min(15, banda / 4.8)); // texto acompanha a largura das barras
+  const xc = (i: number) => m.l + i * banda + banda / 2;
+  return (
+    <div className="gl-chart gl-mes" ref={ref}>
+      <svg viewBox={`0 0 ${W} ${H}`} height={H} role="img" aria-label="TPV por mês">
+        <line x1={m.l} x2={W - m.r} y1={y(0)} y2={y(0)} stroke="rgba(255,255,255,.18)" />
+        {dados.map((d, i) => {
+          const ant = dados[i - 1];
+          const v = ant && ant.valor ? ((d.valor - ant.valor) / ant.valor) * 100 : null;
+          return (
+            <g key={d.mes}>
+              <rect className="gl-a-bar" style={atraso(i)} x={xc(i) - bw / 2} width={bw} y={y(d.valor)} height={y(0) - y(d.valor)} rx={8}
+                fill={cor} fillOpacity={d.destaque ? 0.95 : 0.4} />
+              <text x={xc(i)} y={y(d.valor) - (v === null ? 10 : fs * 1.75)} textAnchor="middle" style={{ fill: '#fff', fontSize: fs, fontWeight: 600 }}>{n2(d.valor / 1e6)} mi</text>
+              {v !== null && (
+                <text x={xc(i)} y={y(d.valor) - 9} textAnchor="middle" style={{ fill: v >= 0 ? '#4ade9a' : '#ff8aa0', fontSize: fs * 0.87, fontWeight: 600 }}>
+                  {v >= 0 ? '▲' : '▼'} {n1(Math.abs(v))}%
+                </text>
+              )}
+              <text x={xc(i)} y={H - 8} textAnchor="middle" style={{ fill: d.destaque ? '#fff' : 'var(--gl-muted)', fontSize: fs * 0.93, fontWeight: d.destaque ? 600 : 400 }}>{mesCurto(d.mes)}</text>
+            </g>
+          );
+        })}
+      </svg>
     </div>
   );
 }
