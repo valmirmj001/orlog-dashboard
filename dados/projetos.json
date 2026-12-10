@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "2026-12-01",
+  "atualizadoEm": "2026-12-08",
   "projetos": [
     {
       "projeto": "Verum Capital",
@@ -157,40 +157,40 @@
       "cliente": "Grupo Verum",
       "descricao": "Lê autos e contratos e mostra a folha de onde saiu cada informação",
       "status": "Atenção",
-      "statusDetalhe": "Aguardando a Izabela há 13 dias",
+      "statusDetalhe": "5 processos de teste pendentes · prazo 27/11",
       "etapasConcluidas": 0,
       "etapasTotal": 3,
       "rotuloEtapas": "etapas do MVP",
-      "etapaAtual": "Fundação · 6 peças prontas e testadas",
+      "etapaAtual": "Fundação · plano era 04/12, estimativa meados de dez",
       "proximoMarco": {
-        "nome": "Fundação",
-        "data": "2026-12-04"
+        "nome": "Resumo estruturado do processo",
+        "data": "2026-12-18"
       },
       "entregaFinal": {
         "rotulo": "MVP",
         "data": "2027-01-15",
         "texto": "15/01/27 pelo plano · equipe estima fim de jan a fev/27"
       },
-      "riscoPrincipal": "13 dias sem retorno da Izabela: faltam as respostas de 18 e 19/11 e os 5 processos de teste",
-      "destaque": "0 de 5 processos de teste recebidos · prazo de 27/11 vencido",
+      "riscoPrincipal": "Os 5 processos de teste não chegaram (prazo 27/11): as 24 peças são o melhor trabalho do escritório, não autos reais, e não permitem medir a precisão",
+      "destaque": "1º retorno da Izabela levou 14 dias · ciclo semanal desde 07/12 (perguntas seg, respostas ter)",
       "pendencia": {
         "texto": "Enviar 5 processos de teste com o resultado das advogadas",
         "comQuem": "Izabela",
         "prazo": "2026-11-27",
         "impacto": "Alto"
       },
-      "registrosAte": "2026-11-19",
+      "registrosAte": "2026-12-04",
       "fonte": "https://claude.ai/artifact/2yVacRkXVMruFdJnntkMsi",
       "etapas": [
         {
           "nome": "Fundação",
           "status": "Em andamento",
-          "quando": "16/11 a 04/12"
+          "quando": "plano 04/12 · estimativa meados de dez"
         },
         {
           "nome": "Resumo estruturado",
           "status": "A fazer",
-          "quando": "07 a 18/12"
+          "quando": "até 18/12 · formato pronto 02/12"
         },
         {
           "nome": "Conferência de exibição",
@@ -207,46 +207,88 @@
           "quando": "17/11"
         },
         {
-          "item": "Material de exemplo do jurídico (24 peças)",
-          "status": "Em aberto",
-          "descricao": "Estrutura analisada. Falta a Izabela autorizar o uso e indicar quais servem de modelo.",
-          "quando": "Izabela · há 13 dias"
+          "item": "Citação folha a folha",
+          "status": "Entregue",
+          "descricao": "Cada informação extraída aponta a folha de onde saiu.",
+          "quando": "18 e 19/11"
         },
         {
-          "item": "Dicionário de pedidos da petição inicial",
-          "status": "Em aberto",
-          "descricao": "Rascunho pronto para revisão. Nada é programado antes da advogada de referência.",
-          "quando": "Izabela · há 13 dias"
+          "item": "Fila de revisão e medição de qualidade",
+          "status": "Entregue",
+          "descricao": "Fila para a advogada conferir e medição automática dos acertos.",
+          "quando": "19/11"
+        },
+        {
+          "item": "Leitura do texto dos PDFs",
+          "status": "Entregue",
+          "descricao": "Extração do texto de PDFs digitais, com a numeração das folhas.",
+          "quando": "02/12"
+        },
+        {
+          "item": "Formato do resumo estruturado",
+          "status": "Entregue",
+          "descricao": "Modelo do resumo definido e pronto para a etapa 2.",
+          "quando": "02/12"
+        },
+        {
+          "item": "Retenção de dados",
+          "status": "Entregue",
+          "descricao": "Regras de guarda e descarte dos arquivos implementadas.",
+          "quando": "04/12"
+        },
+        {
+          "item": "Material de exemplo do jurídico (24 peças)",
+          "status": "Entregue",
+          "descricao": "Uso autorizado pela Izabela. São o melhor trabalho do escritório, não autos reais.",
+          "quando": "02/12"
+        },
+        {
+          "item": "Advogada de referência",
+          "status": "Entregue",
+          "descricao": "Ciclo semanal combinado (perguntas na segunda, respostas na terça) e disponibilidade no recesso confirmada.",
+          "quando": "02/12"
+        },
+        {
+          "item": "Leitura de PDFs escaneados (OCR)",
+          "status": "Em andamento",
+          "descricao": "Comparação por qualidade, custo e sigilo, com autos e contratos reais.",
+          "quando": "em andamento"
         },
         {
           "item": "Conexão com o CRM do escritório",
           "status": "Em andamento",
           "descricao": "Como o botão aparece na ficha do processo e como o resultado volta.",
-          "quando": "até 3 dias de trabalho"
-        },
-        {
-          "item": "Ferramenta que lê PDFs escaneados",
-          "status": "Em andamento",
-          "descricao": "Comparação por qualidade, custo e sigilo, com autos e contratos reais.",
-          "quando": "até 3 dias de trabalho"
+          "quando": "em andamento"
         },
         {
           "item": "Cinco processos de teste",
           "status": "Em aberto",
-          "descricao": "Com o resultado das advogadas. Principal risco do cronograma.",
+          "descricao": "Com o resultado das advogadas. Sem eles não dá para medir a precisão.",
           "quando": "Izabela · venceu 27/11"
         },
         {
-          "item": "Advogada de referência",
+          "item": "Dicionário de pedidos e perguntas do resumo",
           "status": "Em aberto",
-          "descricao": "Dias fixos na semana e resposta às perguntas em até 1 dia útil.",
-          "quando": "Izabela · venceu 20/11"
+          "descricao": "Rascunhos prontos para revisão da advogada de referência.",
+          "quando": "Izabela · há 20 dias"
         },
         {
-          "item": "Meta do resumo e agenda de 20/12 a 20/01",
+          "item": "Critérios de citação",
           "status": "Em aberto",
-          "descricao": "Cobertura que aprova a etapa 2 e quem valida a etapa 3 no recesso.",
+          "descricao": "Quando a citação da folha é obrigatória e como tratar trechos ambíguos.",
+          "quando": "Izabela · há 19 dias"
+        },
+        {
+          "item": "Meta de completude do resumo",
+          "status": "Em aberto",
+          "descricao": "Cobertura que aprova a etapa 2.",
           "quando": "Izabela · venceu 27/11"
+        },
+        {
+          "item": "Campos extras do resumo",
+          "status": "Em aberto",
+          "descricao": "Confirmar os campos adicionais pedidos para o resumo.",
+          "quando": "Izabela · há 6 dias"
         },
         {
           "item": "Ambiente na nuvem do módulo",
@@ -263,14 +305,14 @@
         {
           "item": "Regras de sigilo",
           "status": "Em aberto",
-          "descricao": "Retenção dos arquivos e responsável pela proteção de dados.",
+          "descricao": "Escritório: DPO, base legal e termos do OCR. Valmir: aditivo do Google Cloud e servidor em SP.",
           "quando": "antes do 1º dado real"
         },
         {
-          "item": "Aviso ao cliente sobre o resumo",
+          "item": "Prioridade do relatório por cliente",
           "status": "Em aberto",
-          "descricao": "O resumo do MVP é estruturado: sem argumentos, pontos controvertidos e estratégia.",
-          "quando": "antes da demonstração"
+          "descricao": "Decisão da diretoria até 15/01/27; entrega prevista para mai/27.",
+          "quando": "Diretoria · até 15/01/27"
         }
       ],
       "foraEscopo": [
@@ -283,18 +325,18 @@
           "quando": "jan a ago/2027"
         }
       ],
-      "sugestaoDiretoria": "Alinhar com a Izabela dias da semana para ela trabalhar exclusivamente nos retornos à equipe de desenvolvimento."
+      "sugestaoDiretoria": "Garantir o ritmo semanal com a Izabela e a entrega dos 5 processos de teste ainda nesta semana."
     },
     {
       "projeto": "IA Pericial",
       "cliente": "Grupo Verum",
       "descricao": "Automação de laudos periciais · Banco do Brasil e Itaú",
       "status": "Atrasado",
-      "statusDetalhe": "Marco 2 · 16 dias além do prazo de 15/11",
+      "statusDetalhe": "Marco 2 · 23 dias além do prazo de 15/11",
       "etapasConcluidas": 1,
       "etapasTotal": 5,
       "rotuloEtapas": "marcos",
-      "etapaAtual": "Marco 2 · aguarda a conferência final da Brena",
+      "etapaAtual": "Marcos 2 e 3 · aguardam a conferência da Brena",
       "proximoMarco": {
         "nome": "Marco 4 · numeração e sumário",
         "data": "2026-12-15"
@@ -304,15 +346,15 @@
         "data": "2027-03-31",
         "texto": "1º tri/2027 · a priorizar"
       },
-      "riscoPrincipal": "Marcos 2 e 3 vencidos e sequenciais: o Marco 4 (15/12) é o próximo prazo em risco",
-      "destaque": "92% do tempo dos Marcos 2 e 3 foi espera pela perita",
+      "riscoPrincipal": "Marco 2 com 23 dias e Marco 3 com 8 dias de atraso, sequenciais: o Marco 4 (15/12) é o próximo prazo em risco",
+      "destaque": "21 dias sem retorno da Brena (último em 17/11) · 92% do tempo foi espera",
       "pendencia": {
         "texto": "Conferência final do modelo do parecer",
         "comQuem": "Brena",
         "prazo": "2026-11-15",
         "impacto": "Alto"
       },
-      "registrosAte": "2026-11-19",
+      "registrosAte": "2026-12-02",
       "fonte": "https://claude.ai/artifact/2yVacRkXVMruFdJnntkMsi",
       "etapas": [
         {
@@ -323,17 +365,17 @@
         {
           "nome": "Marco 2 · modelo validado",
           "status": "Em andamento",
-          "quando": "venceu 15/11 · 16 dias"
+          "quando": "venceu 15/11 · 23 dias"
         },
         {
           "nome": "Marco 3 · textos automáticos",
           "status": "Em andamento",
-          "quando": "venceu 30/11 · 1 dia"
+          "quando": "venceu 30/11 · 8 dias"
         },
         {
           "nome": "Marco 4 · numeração e sumário",
           "status": "Em andamento",
-          "quando": "prazo 15/12 · adiantado"
+          "quando": "prazo 15/12 · numeração entregue 09/11"
         },
         {
           "nome": "Marco 5 · empréstimos",
@@ -364,7 +406,7 @@
         {
           "item": "Revisão da Brena sobre o modelo",
           "status": "Em andamento",
-          "descricao": "Conferência final do modelo; sem retorno registrado desde 17/11.",
+          "descricao": "Conferência final do modelo; 21 dias sem retorno (último em 17/11). Indisponível em 18/11, 19/11 e de 02 a 04/12.",
           "quando": "Brena · venceu 15/11"
         },
         {
@@ -390,6 +432,12 @@
           "status": "Em andamento",
           "descricao": "Numeração entregue em 09/11; falta a Brena conferir.",
           "quando": "prazo 15/12"
+        },
+        {
+          "item": "Repetir o teste do extrato grande",
+          "status": "Em andamento",
+          "descricao": "Novo teste com um extrato de muitas páginas, para conferir desempenho e resultado.",
+          "quando": "Brena · aguardando"
         }
       ],
       "foraEscopo": [
