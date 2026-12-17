@@ -1,6 +1,6 @@
 // Cálculo dos indicadores a partir dos dados brutos. Mesmas fórmulas do protótipo.
 import { METAS, METAS_TPV } from '@/lib/metas';
-import type { Assinatura, Caixa, Campanha, CapptaRede, CapptaResumo, CrmResumo, FinanceiroMes, Projeto, SuporteResumo, TpvDia, UnitMes } from '@/lib/tipos';
+import type { Assinatura, Caixa, Campanha, CapptaHoje, CapptaRede, CapptaResumo, CrmResumo, FinanceiroMes, Projeto, SuporteResumo, TpvDia, UnitMes } from '@/lib/tipos';
 
 const soma = <T,>(lista: T[], f: (x: T) => number) => lista.reduce((s, x) => s + f(x), 0);
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -72,6 +72,45 @@ export function kpiRede(r: CapptaRede) {
   };
 }
 export type KpiRede = ReturnType<typeof kpiRede>;
+
+/**
+ * Ritmo do mês corrente (Cappta hoje) contra a meta.
+ * O dia da captura ainda está em andamento: a média diária usa só os dias já fechados.
+ */
+export function kpiHoje(h: CapptaHoje, r: CapptaRede) {
+  const [ano, mm, dd] = h.capturadoEm.split('-').map(Number);
+  const diasMes = new Date(Date.UTC(ano, mm, 0)).getUTCDate();
+  const fechados = Math.max(1, dd - 1);
+  const ateOntem = h.vendasMes - h.vendasDia;
+  const mediaDia = ateOntem / fechados;
+  const restantes = diasMes - fechados; // inclui hoje
+  const projecao = ateOntem + mediaDia * restantes;
+  const metaValor = METAS_TPV[h.mes] ?? null;
+  const ant = [...r.mensal].reverse().find((x) => x.mes < h.mes) ?? null;
+  const diasAnt = ant ? new Date(Date.UTC(+ant.mes.slice(0, 4), +ant.mes.slice(5, 7), 0)).getUTCDate() : 0;
+  const mediaAnt = ant ? ant.tpv / diasAnt : null;
+  return {
+    dia: dd,
+    diasMes,
+    restantes,
+    mediaDia,
+    projecao,
+    ticket: h.vendasMes / Math.max(1, h.transacoesAprovadas),
+    ant,
+    mediaAnt,
+    ritmoVsAntPct: mediaAnt ? r1((mediaDia / mediaAnt - 1) * 100) : null,
+    meta: metaValor
+      ? {
+          valor: metaValor,
+          atingidoPct: r1((h.vendasMes / metaValor) * 100),
+          falta: Math.max(0, metaValor - h.vendasMes),
+          necessariaDia: Math.max(0, metaValor - ateOntem) / Math.max(1, restantes),
+          projecaoPct: r1((projecao / metaValor) * 100),
+        }
+      : null,
+  };
+}
+export type KpiHoje = ReturnType<typeof kpiHoje>;
 
 /** Alertas da rede Cappta (dados reais): marketplaces com queda forte e churn subindo. */
 export function alertasRede(r: CapptaRede, k: KpiRede): Alerta[] {

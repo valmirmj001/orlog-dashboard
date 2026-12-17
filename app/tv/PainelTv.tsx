@@ -15,8 +15,9 @@ import type { AtendenteSuporte, Projeto, StatusEscopo, SuporteMaquininha, Suport
 import { dataBR, diaMes, diasEntre, mesCurto, n, n1, n2, sinal } from '@/lib/formato';
 import { ATUALIZAR_DADOS_MS, METAS, TEMPO_POR_TELA_MS } from '@/lib/metas';
 
-const TELAS: { id: 'geral' | 'rede' | 'mapa' | 'comercial' | 'suporte' | 'projetos'; rotulo: string; icone: NomeIcone }[] = [
+const TELAS: { id: 'geral' | 'hoje' | 'rede' | 'mapa' | 'comercial' | 'suporte' | 'projetos'; rotulo: string; icone: NomeIcone }[] = [
   { id: 'geral', rotulo: 'Visão geral', icone: 'home' },
+  { id: 'hoje', rotulo: 'Cappta hoje', icone: 'dollar' },
   { id: 'rede', rotulo: 'Rede Cappta', icone: 'store' },
   { id: 'mapa', rotulo: 'Mapa', icone: 'mapa' },
   { id: 'comercial', rotulo: 'Marketing', icone: 'megaphone' },
@@ -222,6 +223,7 @@ export function PainelTv({ dados, papel }: { dados: DadosOperacao; papel: Papel 
         </nav>
         <main className="gl-main">
           {atual === 'geral' && <TelaGeral key="geral" d={dados} />}
+          {atual === 'hoje' && <TelaHoje key="hoje" d={dados} />}
           {atual === 'rede' && <TelaRede key="rede" d={dados} />}
           {atual === 'mapa' && <TelaMapa key="mapa" d={dados} filtro={filtroMapa} mudar={mudarMapa} />}
           {atual === 'comercial' && <TelaComercial key="comercial" d={dados} />}
@@ -258,7 +260,7 @@ const tom = (ok: boolean, alerta = false) => (ok ? 'ok' : alerta ? 'warn' : 'bad
 /* ---------------- Telas ---------------- */
 
 function TelaGeral({ d }: { d: DadosOperacao }) {
-  const m = d.marketing, p = d.kpiProjetos, kr = d.kpiRede;
+  const m = d.marketing, p = d.kpiProjetos, kr = d.kpiRede, h = d.capptaHoje, kh = d.kpiHoje;
   const cplOk = m.cplQualificado <= METAS.cplQualificado;
   const entregas = [...d.projetos].sort((a, b) => a.proximoMarco.data.localeCompare(b.proximoMarco.data)).slice(0, 3);
   return (
@@ -267,7 +269,7 @@ function TelaGeral({ d }: { d: DadosOperacao }) {
         <div>
           <h1 className="gl-h1"><Saudacao nome="time Orlog" /></h1>
           <p className="gl-lede">
-            A rede Cappta fez R$ <b>{n2(kr.mes.tpv / 1e6)} mi</b> de TPV em {mesCurto(kr.mes.mes)} (<b className={kr.varTpvPct >= 0 ? 'gl-ok' : 'gl-bad'}>{sinal(kr.varTpvPct, n1)}%</b>){kr.meta && <> e a meta de {mesCurto(kr.meta.mes)} é R$ <b className="gl-warn">{n2(kr.meta.valor / 1e6)} mi</b></>}, o custo por lead qualificado está em R${' '}
+            Em {mesCurto(h.mes)} a rede Cappta já vendeu R$ <b>{n2(h.vendasMes / 1e6)} mi</b>{kh.meta && <> (<b className="gl-warn">{n1(kh.meta.atingidoPct)}%</b> da meta de R$ {n2(kh.meta.valor / 1e6)} mi)</>}, o custo por lead qualificado está em R${' '}
             <b className={cplOk ? 'gl-ok' : 'gl-bad'}>{n(m.cplQualificado)}</b> {cplOk ? '(dentro da meta)' : '(acima da meta)'} e <b className="gl-warn">{n(p.emAtencao)}</b> de {n(p.total)} projetos pedem atenção.
           </p>
         </div>
@@ -290,15 +292,15 @@ function TelaGeral({ d }: { d: DadosOperacao }) {
           <div className="gl-meter"><span className="gl-a-w" style={{ ...atraso(4), width: `${Math.min(100, m.pctOrcamento)}%` }} /></div>
           <div className="gl-h1-sub">R$ {n(m.investimento)} investidos · {n(m.pctOrcamento)}% do orçamento</div>
         </Kpi>
-        <Kpi cor="green" icone="dollar" rotulo={`TPV · rede Cappta · ${mesCurto(kr.mes.mes)}`}>
+        <Kpi cor="green" icone="dollar" rotulo={`Vendas Cappta · ${mesCurto(h.mes)} até ${diaMes(h.capturadoEm)}`}>
           <div className="gl-kpi-row">
             <div>
-              <div className="gl-kpi-val"><span className="gl-unit">R$</span>{n2(kr.mes.tpv / 1e6)}<span className="gl-unit">mi</span></div>
-              <div className={`gl-pill ${tom(kr.varTpvPct >= 0)}`}><b>{sinal(kr.varTpvPct, n1)}%</b> sobre {kr.ant ? mesCurto(kr.ant.mes) : 'o mês anterior'}</div>
+              <div className="gl-kpi-val"><span className="gl-unit">R$</span>{n2(h.vendasMes / 1e6)}<span className="gl-unit">mi</span></div>
+              {kh.meta && <div className="gl-pill warn"><b>{n1(kh.meta.atingidoPct)}%</b> da meta de R$ {n2(kh.meta.valor / 1e6)} mi</div>}
             </div>
             <Sparkline valores={d.rede.mensal.map((x) => x.tpv)} cor="#4ade9a" />
           </div>
-          {kr.meta && <div className="gl-h1-sub">Meta de {mesCurto(kr.meta.mes)}: <b className="gl-warn">R$ {n2(kr.meta.valor / 1e6)} mi</b> (+{n1(kr.meta.crescimentoPct)}%)</div>}
+          <div className="gl-h1-sub">hoje R$ {reais(h.vendasDia)} · {mesCurto(kr.mes.mes)} fechou em R$ {n2(kr.mes.tpv / 1e6)} mi</div>
         </Kpi>
         <Kpi cor="violet" icone="store" rotulo={`ECs ativos · ${mesCurto(kr.mes.mes)}`}>
           <div className="gl-kpi-val">{n(kr.mes.ecsAtivos)}</div>
@@ -401,6 +403,92 @@ const reais = (v: number) => (v >= 1e6 ? `${n2(v / 1e6)} mi` : `${n(Math.round(v
 const COR_MK = ['#4ade9a', '#6aa6ff', '#b69bff', '#fbbf4a', '#5ee0f2', '#ff8aa0'];
 const varPct = (a: number, b: number) => (b ? ((a - b) / b) * 100 : null);
 
+/** Cappta hoje: mês em andamento (portal Cappta · Meus Indicadores) e o ritmo até a meta. */
+function TelaHoje({ d }: { d: DadosOperacao }) {
+  const h = d.capptaHoje, k = d.kpiHoje, meta = k.meta;
+  const nomeMes = mesCurto(h.mes);
+  const ate = `até ${diaMes(h.capturadoEm)}`;
+  const meses = [
+    ...d.rede.mensal.filter((x) => x.mes < h.mes).map((x) => ({ mes: x.mes, valor: x.tpv })),
+    { mes: h.mes, valor: h.vendasMes, destaque: true, parcial: ate },
+  ];
+  return (
+    <section className="gl-sec">
+      <div className="gl-hello">
+        <div>
+          <h2 className="gl-h1">Cappta hoje</h2>
+          <div className="gl-h1-sub">{nomeMes} em andamento · {h.fonte} · números de {dataBR(h.capturadoEm)}</div>
+        </div>
+      </div>
+
+      <div className="gl-row">
+        <Kpi cor="green" icone="dollar" rotulo="Vendas hoje">
+          <div className="gl-kpi-val"><span className="gl-unit">R$</span>{reais(h.vendasDia)}</div>
+          <div className="gl-pill">dia {diaMes(h.capturadoEm)} · em andamento</div>
+          <div className="gl-h1-sub">média dos dias fechados: R$ {reais(k.mediaDia)} por dia</div>
+        </Kpi>
+        <Kpi cor="blue" icone="trend" rotulo={`Vendas em ${nomeMes}`}>
+          <div className="gl-kpi-val"><span className="gl-unit">R$</span>{n2(h.vendasMes / 1e6)}<span className="gl-unit">mi</span></div>
+          {meta ? (
+            <>
+              <div className="gl-pill warn"><b>{n1(meta.atingidoPct)}%</b> da meta de R$ {n2(meta.valor / 1e6)} mi</div>
+              <div className="gl-meter"><span className="gl-a-w" style={{ ...atraso(2), width: `${Math.min(100, meta.atingidoPct)}%` }} /></div>
+              <div className="gl-h1-sub">faltam R$ {reais(meta.falta)} em {n(k.restantes)} dias</div>
+            </>
+          ) : <div className="gl-h1-sub">{ate}</div>}
+        </Kpi>
+        <Kpi cor="violet" icone="card" rotulo="Transações aprovadas">
+          <div className="gl-kpi-val">{n(h.transacoesAprovadas)}</div>
+          <div className="gl-pill">no mês, {ate}</div>
+          <div className="gl-h1-sub">ticket médio R$ {n2(k.ticket)}</div>
+        </Kpi>
+        <Kpi cor="amber" icone="target" rotulo={`Projeção de ${nomeMes}`}>
+          <div className="gl-kpi-val"><span className="gl-unit">R$</span>{n2(k.projecao / 1e6)}<span className="gl-unit">mi</span></div>
+          {meta && <div className={`gl-pill ${tom(meta.projecaoPct >= 100, true)}`}><b>{n1(meta.projecaoPct)}%</b> da meta no ritmo atual</div>}
+          <div className="gl-h1-sub">se os próximos dias seguirem a média de R$ {reais(k.mediaDia)}</div>
+        </Kpi>
+      </div>
+
+      <div className="gl-grid-main">
+        <div className="gl-card gl-glass">
+          <div className="gl-ch">
+            <div><h3>TPV por mês</h3><p>{mesCurto(meses[0].mes)} a {nomeMes} · {nomeMes} parcial ({ate}) contra a meta</p></div>
+            {meta && <span className="gl-pill warn">Meta {nomeMes}: <b>R$ {n2(meta.valor / 1e6)} mi</b></span>}
+          </div>
+          <BarrasMes meta={meta ? { mes: h.mes, valor: meta.valor } : null} dados={meses} />
+        </div>
+        <div className="gl-card gl-glass">
+          <div className="gl-ch"><div><h3>Como os clientes pagam</h3><p>Participação nas vendas de {nomeMes}</p></div></div>
+          <BarrasH formato={(v) => `${n1(v)}% · R$ ${reais((v / 100) * h.vendasMes)}`}
+            itens={h.produtos.map((x, i) => ({ rotulo: x.rotulo, valor: x.pct, cor: COR_MK[(i + 1) % COR_MK.length] }))} />
+        </div>
+      </div>
+
+      <div className="gl-grid-3">
+        <div className="gl-card gl-glass">
+          <div className="gl-ch"><div><h3>Ritmo para a meta</h3><p>Vendas por dia</p></div>
+            {k.ritmoVsAntPct !== null && k.ant && <span className={`gl-pill ${tom(k.ritmoVsAntPct >= 0)}`}><b>{sinal(k.ritmoVsAntPct, n1)}%</b> sobre {mesCurto(k.ant.mes)}</span>}
+          </div>
+          <BarrasH formato={(v) => `R$ ${reais(v)}`} itens={[
+            { rotulo: `Média de ${nomeMes}`, valor: k.mediaDia, cor: '#4ade9a' },
+            ...(meta ? [{ rotulo: 'Necessária p/ meta', valor: meta.necessariaDia, cor: '#fbbf4a' }] : []),
+            ...(k.mediaAnt !== null && k.ant ? [{ rotulo: `Média de ${mesCurto(k.ant.mes)}`, valor: k.mediaAnt, cor: '#6aa6ff' }] : []),
+          ]} />
+        </div>
+        <div className="gl-card gl-glass">
+          <div className="gl-ch"><div><h3>Ajustes e chargeback</h3><p>{nomeMes}, {ate}</p></div></div>
+          <div className="gl-minis">
+            <div className="gl-mini"><div className="l">Ajustes pendentes</div><div className="v gl-warn">R$ {n2(h.ajustesPendentes)}</div></div>
+            <div className="gl-mini"><div className="l">Ajustes cobrados</div><div className="v">R$ {n2(h.ajustesCobrados)}</div></div>
+            <div className="gl-mini"><div className="l">Chargeback</div><div className="v">R$ {n2(h.chargeback)}</div></div>
+            <div className="gl-mini"><div className="l">Dias restantes</div><div className="v">{n(k.restantes)}<small> de {n(k.diasMes)}</small></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /** Rede Cappta: números reais do painel do intermediador (visão completa), sem margem. */
 function TelaRede({ d }: { d: DadosOperacao }) {
   const r = d.rede, k = d.kpiRede, mes = k.mes;
@@ -414,7 +502,7 @@ function TelaRede({ d }: { d: DadosOperacao }) {
         <div>
           <h2 className="gl-h1">Rede Cappta</h2>
           <div className="gl-h1-sub">
-            Orlog como intermediador · visão completa (rede + marketplace próprio) · mês de referência {nomeMes} · gerado em {dataBR(r.geradoEm.slice(0, 10))}
+            Análise do mês fechado de {nomeMes} · Orlog como intermediador (rede + marketplace próprio) · o mês em andamento está em Cappta hoje
           </div>
         </div>
       </div>
@@ -459,10 +547,9 @@ function TelaRede({ d }: { d: DadosOperacao }) {
       <div className="gl-grid-main">
         <div className="gl-card gl-glass">
           <div className="gl-ch">
-            <div><h3>TPV por mês</h3><p>Vendas aprovadas na rede · {mesCurto(r.mensal[0].mes)} a {nomeMes}{k.meta ? ` · meta de ${mesCurto(k.meta.mes)}` : ''}</p></div>
-            {k.meta && <span className="gl-pill warn">Meta {mesCurto(k.meta.mes)}: <b>R$ {n2(k.meta.valor / 1e6)} mi</b> · +{n1(k.meta.crescimentoPct)}% sobre {nomeMes}</span>}
+            <div><h3>TPV por mês</h3><p>Vendas aprovadas na rede · {mesCurto(r.mensal[0].mes)} a {nomeMes} · meses fechados</p></div>
           </div>
-          <BarrasMes meta={k.meta} dados={r.mensal.map((x) => ({ mes: x.mes, valor: x.tpv, destaque: x.mes === mes.mes }))} />
+          <BarrasMes dados={r.mensal.map((x) => ({ mes: x.mes, valor: x.tpv, destaque: x.mes === mes.mes }))} />
         </div>
         <div className="gl-card gl-glass">
           <div className="gl-ch"><div><h3>Marketplaces</h3><p>TPV em {nomeMes} e variação sobre o mês anterior</p></div><span className="gl-pill"><b>{n(mks.length)}</b> com vendas</span></div>

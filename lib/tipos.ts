@@ -222,3 +222,20 @@ export type CapptaRede = {
     linhas: { c: number; k: number; tpv: number; tpvAnt: number; qt: number; ativos: number; ativosAnt: number; churn: number }[];
   };
 };
+
+/** Vendas do mês corrente na Cappta (portal · Meus Indicadores). Valores em reais. */
+export interface CapptaHoje {
+  fonte: string;
+  /** Data (AAAA-MM-DD) em que os números foram lidos. */
+  capturadoEm: string;
+  /** Mês corrente (AAAA-MM). */
+  mes: string;
+  vendasDia: number;
+  vendasMes: number;
+  transacoesAprovadas: number;
+  /** Participação de cada produto nas vendas do mês, em %. */
+  produtos: { rotulo: string; pct: number }[];
+  ajustesCobrados: number;
+  ajustesPendentes: number;
+  chargeback: number;
+}

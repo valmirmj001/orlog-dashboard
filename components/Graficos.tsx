@@ -426,7 +426,8 @@ function useProgresso(duracaoMs: number, atrasoMs = 0) {
 const suave = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 
 export function BarrasMes({ dados, cor = '#4ade9a', meta }: {
-  dados: { mes: string; valor: number; destaque?: boolean }[];
+  /** parcial: mês em andamento (ex.: "até 17/12"): fica fora da linha de tendência e mostra a meta por trás. */
+  dados: { mes: string; valor: number; destaque?: boolean; parcial?: string }[];
   cor?: string;
   /** Meta de um mês: se o mês ainda não tem dado, aparece como barra "fantasma" à direita. */
   meta?: { mes: string; valor: number } | null;
@@ -443,7 +444,8 @@ export function BarrasMes({ dados, cor = '#4ade9a', meta }: {
   const bw = Math.min(84, banda * 0.56);
   const fs = Math.max(10, Math.min(16, banda / 4.6));
   const xc = (i: number) => m.l + i * banda + banda / 2;
-  const topos: [number, number][] = dados.map((d, i) => [xc(i), y(d.valor)]);
+  const pts = dados.map((d, i) => ({ d, i })).filter((p) => !p.d.parcial);
+  const topos: [number, number][] = pts.map((p) => [xc(p.i), y(p.d.valor)]);
   const area = topos.length > 1 ? `${caminho(topos)}L${topos[topos.length - 1][0]},${y(0)}L${topos[0][0]},${y(0)}Z` : '';
   const ultimo = dados[dados.length - 1];
   const iMeta = fantasma ? cols.length - 1 : meta ? dados.findIndex((d) => d.mes === meta.mes) : -1;
@@ -496,11 +498,21 @@ export function BarrasMes({ dados, cor = '#4ade9a', meta }: {
             );
           }
           const ant = dados[i - 1];
-          const v = ant && ant.valor ? ((c.valor - ant.valor) / ant.valor) * 100 : null;
+          const v = !c.parcial && ant && ant.valor ? ((c.valor - ant.valor) / ant.valor) * 100 : null;
+          const metaAtras = c.parcial && meta && meta.mes === c.mes ? meta : null;
           // contagem: cada barra começa um pouco depois da anterior
           const p = suave((t - i * 0.07) / 0.55);
           return (
             <g key={c.mes}>
+              {metaAtras && (
+                <g className="gl-tm-fantasma" style={atraso(i)}>
+                  <rect x={xc(i) - bw / 2} width={bw} y={y(metaAtras.valor)} height={y(0) - y(metaAtras.valor)} rx={10} fill={`url(#h${id})`} stroke="#ffd88a" strokeWidth={2} strokeDasharray="7 6" />
+                  <text x={xc(i)} y={y(metaAtras.valor) - fs * 0.6} textAnchor="middle" style={{ fill: '#ffd88a', fontSize: fs * 0.9, fontWeight: 700 }}>META {n2(metaAtras.valor / 1e6)} mi</text>
+                </g>
+              )}
+              {c.parcial && (
+                <text x={xc(i)} y={y(c.valor * p) - fs * 2.3} textAnchor="middle" style={{ fill: '#ffd88a', fontSize: fs * 0.8, fontWeight: 600, opacity: p > 0 ? 1 : 0 }}>{c.parcial}</text>
+              )}
               <rect className={c.destaque ? 'gl-tm-dest' : undefined} x={xc(i) - bw / 2} width={bw} y={y(c.valor * p)} height={Math.max(0, y(0) - y(c.valor * p))} rx={10}
                 fill={c.destaque ? `url(#bd${id})` : `url(#b${id})`} />
               <text x={xc(i)} y={y(c.valor * p) - (v === null ? fs * 1.1 : fs * 2.3)} textAnchor="middle" style={{ fill: '#fff', fontSize: fs, fontWeight: 600, opacity: p > 0 ? 1 : 0 }}>{n2((c.valor * p) / 1e6)} mi</text>
@@ -519,8 +531,8 @@ export function BarrasMes({ dados, cor = '#4ade9a', meta }: {
 
         {/* linha de tendência desenhando sobre os topos, com pontos */}
         {topos.length > 1 && <path className="gl-tm-linha" d={caminho(topos)} pathLength={1} fill="none" stroke="#eafff4" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />}
-        {topos.map(([x, yy], i) => (
-          <circle key={i} className="gl-tm-ponto" style={atraso(i)} cx={x} cy={yy} r={dados[i].destaque ? 6 : 4.5} fill={dados[i].destaque ? '#fff' : cor} stroke="#0b1f17" strokeWidth={2} />
+        {pts.map(({ d, i }) => (
+          <circle key={i} className="gl-tm-ponto" style={atraso(i)} cx={xc(i)} cy={y(d.valor)} r={d.destaque ? 6 : 4.5} fill={d.destaque ? '#fff' : cor} stroke="#0b1f17" strokeWidth={2} />
         ))}
 
         {/* do último mês até a meta: seta tracejada animada */}

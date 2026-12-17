@@ -1,0 +1,17 @@
+{
+  "fonte": "Portal Cappta · Meus Indicadores",
+  "capturadoEm": "2026-12-17",
+  "mes": "2026-12",
+  "vendasDia": 310525.8,
+  "vendasMes": 5797529.39,
+  "transacoesAprovadas": 75285,
+  "produtos": [
+    { "rotulo": "Débito", "pct": 39.904 },
+    { "rotulo": "Crédito à vista", "pct": 21.783 },
+    { "rotulo": "Pix", "pct": 20.483 },
+    { "rotulo": "Crédito parcelado", "pct": 17.83 }
+  ],
+  "ajustesCobrados": 2949.7,
+  "ajustesPendentes": 88461.1,
+  "chargeback": 190
+}

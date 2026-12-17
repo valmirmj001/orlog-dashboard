@@ -3,6 +3,7 @@ import { buscarResumoCappta, buscarTpvPorDia } from '@/lib/fontes/cappta';
 import { buscarFunil, buscarResumoCrm } from '@/lib/fontes/crm';
 import { buscarAssinaturas, buscarCaixa, buscarFinanceiroMensal, buscarUnitEconomics } from '@/lib/fontes/financeiro';
 import { buscarCapptaRede } from '@/lib/fontes/capptaRede';
+import { buscarCapptaHoje } from '@/lib/fontes/capptaHoje';
 import { buscarCampanhas, buscarLeadsPorDia } from '@/lib/fontes/marketing';
 import { armazenamento, variaveisRedis } from '@/lib/fontes/assinaturas';
 import { buscarProjetos } from '@/lib/fontes/projetos';
@@ -10,7 +11,7 @@ import { buscarSuporte } from '@/lib/fontes/suporte';
 import * as ind from '@/lib/indicadores';
 
 export async function carregarOperacao() {
-  const [campanhas, leadsPorDia, funil, crm, tpvPorDia, cappta, proj, suporte, rede] = await Promise.all([
+  const [campanhas, leadsPorDia, funil, crm, tpvPorDia, cappta, proj, suporte, rede, capptaHoje] = await Promise.all([
     buscarCampanhas(),
     buscarLeadsPorDia(),
     buscarFunil(),
@@ -20,6 +21,7 @@ export async function carregarOperacao() {
     buscarProjetos(),
     buscarSuporte(),
     buscarCapptaRede(),
+    buscarCapptaHoje(),
   ]);
   const marketing = ind.kpiMarketing(campanhas);
   const kc = ind.kpiCappta(tpvPorDia, cappta);
@@ -46,6 +48,9 @@ export async function carregarOperacao() {
     /** Rede Cappta: dados reais do painel do intermediador (visão Completa). */
     rede,
     kpiRede: kr,
+    /** Cappta hoje: vendas do mês corrente (portal Cappta). */
+    capptaHoje,
+    kpiHoje: ind.kpiHoje(capptaHoje, rede),
     novosEcsMes: cappta.novosEcsMes,
     alertas: [...ind.alertasSuporte(suporte), ...ind.alertas(marketing, crm, cappta, projetos, hojeReal), ...ind.alertasRede(rede, kr)],
   };
